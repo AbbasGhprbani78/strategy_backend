@@ -476,22 +476,22 @@ const recordFailedAiRun = async ({
 };
 
 const STRATEGY_TRANSLATION_AI_URL =
-  "http://127.0.0.1:8080/goal-setting/translate";
+  "https://strategy.ratorai.com/ai/goal-setting/translate";
 
 const STRATEGY_BSC_COMPOSE_AI_URL =
-  "http://127.0.0.1:8080/goal-setting/run";
+  "https://strategy.ratorai.com/ai/goal-setting/run";
 
 const STRATEGY_BSC_VALIDATE_AI_URL =
-  "http://127.0.0.1:8080/goal-setting/bsc/validate";
+  "https://strategy.ratorai.com/ai/goal-setting/bsc/validate";
 
 const STRATEGY_BSC_KPI_AI_URL =
-  "http://127.0.0.1:8080/goal-setting/bsc/kpi";
+  "https://strategy.ratorai.com/ai/goal-setting/bsc/kpi";
 
 const STRATEGY_BSC_KPI_VALIDATE_AI_URL =
-  "http://127.0.0.1:8080/goal-setting/bsc/kpi/validate";
+  "https://strategy.ratorai.com/ai/goal-setting/bsc/kpi/validate";
 
 const STRATEGY_OKR_VALIDATE_AI_URL =
-  "http://127.0.0.1:8080/goal-setting/okr/validate";
+  "https://strategy.ratorai.com/ai/goal-setting/okr/validate";
 
 const summarizeForLog = (value, { maxLength = 1500, maxDepth = 4 } = {}) => {
   const walk = (input, depth) => {

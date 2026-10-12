@@ -11,6 +11,8 @@ import FollowUpFormQuestionsEditor from '../src/admin-components/FollowUpFormQue
 AdminJS.UserComponents.FollowUpFormQuestionsEditor = FollowUpFormQuestionsEditor
 import PromptDefinitionEditor from '../src/admin-components/PromptDefinitionEditor'
 AdminJS.UserComponents.PromptDefinitionEditor = PromptDefinitionEditor
+import BulkStepTemperatureAction from '../src/admin-components/BulkStepTemperatureAction'
+AdminJS.UserComponents.BulkStepTemperatureAction = BulkStepTemperatureAction
 import UploadEditComponent from '../node_modules/@adminjs/upload/build/features/upload-file/components/UploadEditComponent'
 AdminJS.UserComponents.UploadEditComponent = UploadEditComponent
 import UploadListComponent from '../node_modules/@adminjs/upload/build/features/upload-file/components/UploadListComponent'

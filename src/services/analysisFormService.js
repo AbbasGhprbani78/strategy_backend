@@ -125,7 +125,7 @@ const sendPromptToAnalyze = async (prompt, mode = "SINGLE") => {
   const payload = typeof prompt === "string" ? JSON.parse(prompt) : prompt;
 
   const endpoint = mode === "MULTI" ? "full_analyze" : "analyze";
-  const url = `http://127.0.0.1:8080/${endpoint}`;
+  const url = `https://strategy.ratorai.com/ai/${endpoint}`;
 
   console.log(
     [

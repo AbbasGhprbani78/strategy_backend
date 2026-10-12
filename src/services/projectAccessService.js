@@ -169,6 +169,14 @@ const resolveProjectAccess = async (user, projectId) => {
   }
 
   if (normalized.role === "COMPANY") {
+    if (project.creatorId === normalized.id) {
+      return {
+        allowed: true,
+        isOwner: true,
+        project,
+        capabilities: ownerAccessFlags(project.status),
+      };
+    }
     return {
       allowed: true,
       isOwner: false,

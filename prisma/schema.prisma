@@ -1048,6 +1048,7 @@ model PromptVersionSegmentValue {
   promptVersionId     String
   segmentDefinitionId String
   content             String @db.Text
+  temperature         Float  @default(0.7)
 
   promptVersion     PromptVersion           @relation(fields: [promptVersionId], references: [id])
   segmentDefinition PromptSegmentDefinition @relation(fields: [segmentDefinitionId], references: [id])

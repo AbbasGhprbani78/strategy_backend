@@ -55,6 +55,11 @@ import { enrichAdminRecordUserIdReference } from "./actions.mjs";
 import { syncCompanyInsightService } from "./services/insightService.js";
 import { syncIndustryInsightService } from "./services/IndustryInsightService.js";
 import { bootstrapCompanyTierConfigs } from "./services/companyAnalysisTierService.js";
+import {
+  bulkUpdatePublishedStepTemperature,
+  getFormStepTemperatureMap,
+} from "./services/promptSegmentTemperatureService.js";
+import { normalizePromptSegmentTemperature } from "./utils/promptSegmentTemperature.js";
 
 import path from "path";
 import fs from "fs/promises";
@@ -1108,6 +1113,10 @@ const Components = {
   PromptDefinitionEditor: componentLoader.add(
     "PromptDefinitionEditor",
     path.join(__dirname, "admin-components", "PromptDefinitionEditor"),
+  ),
+  BulkStepTemperatureAction: componentLoader.add(
+    "BulkStepTemperatureAction",
+    path.join(__dirname, "admin-components", "BulkStepTemperatureAction"),
   ),
 };
 
@@ -3325,6 +3334,7 @@ const enrichPromptDefinitionRecordWithEditorJson = async (recordJson) => {
       description: row.segmentDefinition?.description ?? "",
       isRequired: row.segmentDefinition?.isRequired ?? true,
       content: row.content ?? "",
+      temperature: normalizePromptSegmentTemperature(row.temperature),
     }));
 
   recordJson.params.promptEditorJson = JSON.stringify({
@@ -3369,28 +3379,141 @@ const persistPromptDefinitionEditorContent = async (
 
   for (let index = 0; index < editorPayload.segments.length; index += 1) {
     const segment = editorPayload.segments[index];
-    const segmentDefinition = await tx.promptSegmentDefinition.create({
-      data: {
-        promptDefinitionId: definitionId,
-        key: `section_${index + 1}`,
-        label: segment.label,
-        description: segment.description,
-        sortOrder: index + 1,
-        isRequired: segment.isRequired,
-      },
-    });
+    const segmentKey = `section_${index + 1}`;
+
+    const existingSegmentDefinition =
+      await tx.promptSegmentDefinition.findFirst({
+        where: {
+          promptDefinitionId: definitionId,
+          key: segmentKey,
+        },
+      });
+
+    const segmentDefinition = existingSegmentDefinition
+      ? await tx.promptSegmentDefinition.update({
+          where: { id: existingSegmentDefinition.id },
+          data: {
+            label: segment.label,
+            description: segment.description,
+            sortOrder: index + 1,
+            isRequired: segment.isRequired,
+          },
+        })
+      : await tx.promptSegmentDefinition.create({
+          data: {
+            promptDefinitionId: definitionId,
+            key: segmentKey,
+            label: segment.label,
+            description: segment.description,
+            sortOrder: index + 1,
+            isRequired: segment.isRequired,
+          },
+        });
 
     await tx.promptVersionSegmentValue.create({
       data: {
         promptVersionId: version.id,
         segmentDefinitionId: segmentDefinition.id,
         content: segment.content,
+        temperature: normalizePromptSegmentTemperature(segment.temperature),
       },
     });
   }
 
   return version;
 };
+
+const createBulkSetStepTemperatureAction = (ownerField) => ({
+  actionType: "bulk",
+  icon: "Thermometer",
+  label: "تنظیم temperature بخش",
+  component: Components.BulkStepTemperatureAction,
+  handler: async (request, response, context) => {
+    const { records, resource, h, currentAdmin } = context;
+
+    if (request.method === "get") {
+      const recordsJson = await Promise.all(
+        (records ?? []).map(async (item) => {
+          const json = item.toJSON(currentAdmin);
+          json.params = {
+            ...json.params,
+            promptStepTemperatures: await getFormStepTemperatureMap(
+              String(item.id()),
+              ownerField,
+            ),
+          };
+          return json;
+        }),
+      );
+
+      return { records: recordsJson };
+    }
+
+    const stepNumber = parseIntegerValue(
+      request.payload?.stepNumber ?? request.query?.stepNumber,
+    );
+    const temperature =
+      request.payload?.temperature ?? request.query?.temperature;
+
+    if (!stepNumber || stepNumber < 1) {
+      throw new ValidationError({
+        stepNumber: {
+          message: "شماره بخش باید عدد صحیح بزرگ‌تر از صفر باشد.",
+        },
+      });
+    }
+
+    if (temperature === undefined || temperature === null || temperature === "") {
+      throw new ValidationError({
+        temperature: {
+          message: "مقدار temperature الزامی است.",
+        },
+      });
+    }
+
+    const formIdsFromRecords = (records ?? []).map((item) => String(item.id()));
+    const rawRecordIds =
+      request.query?.recordIds ?? request.payload?.recordIds ?? "";
+    const formIdsFromQuery =
+      typeof rawRecordIds === "string"
+        ? rawRecordIds
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean)
+        : Array.isArray(rawRecordIds)
+          ? rawRecordIds.map(String)
+          : [];
+    const formIds =
+      formIdsFromRecords.length > 0 ? formIdsFromRecords : formIdsFromQuery;
+
+    if (!formIds.length) {
+      throw new ValidationError({
+        recordIds: {
+          message: "هیچ تحلیلی برای اعمال temperature انتخاب نشده است.",
+        },
+      });
+    }
+
+    const { updated, skipped } = await bulkUpdatePublishedStepTemperature({
+      formIds,
+      ownerField,
+      stepNumber,
+      temperature,
+    });
+
+    return {
+      records: (records ?? []).map((item) => item.toJSON(currentAdmin)),
+      notice: {
+        message: `temperature بخش ${stepNumber} برای ${updated} تحلیل به‌روز شد (${skipped} مورد رد شد: بدون پرامپت یا بدون آن بخش).`,
+        type: updated > 0 ? "success" : "error",
+      },
+      redirectUrl: h.resourceActionUrl({
+        resourceId: resource.id(),
+        actionName: "list",
+      }),
+    };
+  },
+});
 
 const assertPromptDefinitionCanBeDeleted = async (definitionId, tx = prisma) => {
   const linkedProjectCount = await tx.project.count({
@@ -7948,6 +8071,7 @@ async function createAdmin() {
 
         temperature: {
           type: "number",
+          label: "Temperature (ارسال به AI)",
           isVisible: {
             list: true,
             filter: false,
@@ -8035,6 +8159,12 @@ async function createAdmin() {
         "isShowText",
         "temperature",
       ],
+
+      actions: {
+        bulkSetStepTemperature: createBulkSetStepTemperatureAction(
+          "analysisFormId",
+        ),
+      },
     }),
     prismaResource("FormQuestionCategory", {
       navigation: formQuestionsNavigation,
@@ -10207,6 +10337,7 @@ async function createAdmin() {
 
         temperature: {
           type: "number",
+          label: "Temperature (ارسال به AI)",
           isVisible: {
             list: true,
             filter: false,
@@ -10273,8 +10404,8 @@ async function createAdmin() {
         "directFinalAnalysis",
         "isShowText",
         "order",
-        "temperature",
         "category",
+        "temperature",
         "createdAt",
         "updatedAt",
       ],
@@ -10291,6 +10422,12 @@ async function createAdmin() {
         "order",
         "temperature",
       ],
+
+      actions: {
+        bulkSetStepTemperature: createBulkSetStepTemperatureAction(
+          "multiAnalysisFormId",
+        ),
+      },
     }),
     prismaResource("MultiAnalysisGoal", {
       navigation: analysisFormsNavigation,
@@ -14185,7 +14322,7 @@ const start = async () => {
     res.redirect(admin.options.rootPath);
   });
 
-  app.listen(PORT, () => {
+  app.listen(PORT, "127.0.0.1", () => {
     console.log(
       `AdminJS is running on http://localhost:${PORT}${ADMIN_ROOT_PATH}`,
     );

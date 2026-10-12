@@ -2,6 +2,9 @@ const prisma = require("../prismaClient");
 const path = require("path");
 const fs = require("fs/promises");
 const { parseProfileFieldKey } = require("../profileFieldKey.mjs");
+const {
+  normalizePromptSegmentTemperature,
+} = require("./promptSegmentTemperature");
 
 const MODEL_TO_COMPANY_KEY = {
   COMPANY_BASIC_INFO: "basicInfo",
@@ -366,11 +369,16 @@ const buildRecipeSteps = (promptSegments, startStep = 1) => {
   if (!Array.isArray(promptSegments) || !promptSegments.length) return [];
 
   const steps = promptSegments.reduce((result, segment, index) => {
-    result[`step${startStep + index}`] = segment?.content || "";
+    const stepKey = `step${startStep + index}`;
+    result[stepKey] = segment?.content || "";
     return result;
   }, {});
 
   return [steps];
+};
+
+const resolveAnalysisFormTemperature = (rawTemperature) => {
+  return normalizePromptSegmentTemperature(rawTemperature);
 };
 
 const buildInitialAnalysisPrompt = ({
@@ -385,7 +393,7 @@ const buildInitialAnalysisPrompt = ({
   const promptObject = {
     Recipes: buildRecipeSteps(promptSegments, 1),
     "Analysis title": title,
-    temperature: temperature ?? 0.7,
+    temperature: resolveAnalysisFormTemperature(temperature),
     "company information": companyProfileData?.companyProfile || {},
     ...buildCompanyAdminDataForPrompt(
       companyProfileData?.companyAdminData?.data,
@@ -415,7 +423,7 @@ const buildInitialMultiAnalysisPrompt = ({
   const promptObject = {
     Recipes: buildRecipeSteps(promptSegments, 1),
     "Analysis title": title,
-    temperature: temperature ?? 0.7,
+    temperature: resolveAnalysisFormTemperature(temperature),
     "company information": companyProfileData?.companyProfile || {},
     ...buildCompanyAdminDataForPrompt(
       companyProfileData?.companyAdminData?.data,
@@ -447,7 +455,7 @@ const buildFinalAnalysisPrompt = ({
     "Analysis title": title,
     Recipes: buildRecipeSteps(promptSegments, 2),
     initialAnalysis: initialAnalysis || "",
-    temperature,
+    temperature: resolveAnalysisFormTemperature(temperature),
     "company information": companyProfileData?.companyProfile || {},
     ...buildCompanyAdminDataForPrompt(
       companyProfileData?.companyAdminData?.data,
@@ -482,7 +490,7 @@ const buildDirectFinalAnalysisPrompt = ({
       lastPromptSegment ? [lastPromptSegment] : [],
       3,
     ),
-    temperature: temperature ?? 0.7,
+    temperature: resolveAnalysisFormTemperature(temperature),
     "company information": companyProfileData?.companyProfile || {},
     ...buildCompanyAdminDataForPrompt(
       companyProfileData?.companyAdminData?.data,
@@ -519,7 +527,7 @@ const buildFinalAnalysisWithCorrectionPrompt = ({
     Recipes: buildRecipeSteps(promptSegments, 1),
     "Analysis title": title || "",
     "User Clarification": userCorrection || "",
-    temperature: temperature ?? 0.7,
+    temperature: resolveAnalysisFormTemperature(temperature),
     "company information": companyProfileData?.companyProfile || {},
     ...buildCompanyAdminDataForPrompt(
       companyProfileData?.companyAdminData?.data,
@@ -539,7 +547,6 @@ const buildFinalAnalysisWithCorrectionPrompt = ({
 
   return JSON.stringify(promptObject, null, 2);
 };
-
 
 const buildSelectedSourceProjectSummaries = (selectedSourceProjects = []) => {
   return selectedSourceProjects
@@ -569,6 +576,7 @@ const getOrderedPromptSegments = (promptVersion) => {
     })
     .map((item) => ({
       content: item.content,
+      temperature: item.temperature,
     }));
 };
 
@@ -612,4 +620,5 @@ module.exports = {
   getOrderedPromptSegments,
   pickPromptSegments,
   safeStringify,
+  resolveAnalysisFormTemperature,
 };

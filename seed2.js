@@ -14,7 +14,6 @@ async function main() {
       info: "ارزیابی جامع ارزش برند با استفاده از مدل BAV",
       isActive: true,
       order: 1,
-      temperature: 0.3,
       checklistTitle: "چک‌لیست ارزیابی BAV",
     },
   });

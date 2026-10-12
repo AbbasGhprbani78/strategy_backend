@@ -34,7 +34,7 @@ const {
 
 const PROJECT_PLAN_AI_URL =
   process.env.PROJECT_PLAN_AI_URL ||
-  "http://127.0.0.1:8080/actions";
+  "https://strategy.ratorai.com/ai/actions";
 
 const PROJECT_FOR_AI_INCLUDE = {
   id: true,

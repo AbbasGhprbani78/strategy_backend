@@ -24,6 +24,7 @@ const emptySegment = (order) => ({
   description: "",
   isRequired: true,
   content: "",
+  temperature: 0.7,
 });
 
 const parseEditorJson = (raw) => {
@@ -157,6 +158,22 @@ const PromptDefinitionEditor = (props) => {
               <Label ml="sm" size="sm">
                 محتوای این بخش الزامی است
               </Label>
+            </Box>
+
+            <Box mb="default" width="240px">
+              <Label size="sm">Temperature </Label>
+              <Input
+                type="number"
+                min={0.1}
+                max={1}
+                step={0.1}
+                value={segment.temperature ?? 0.7}
+                onChange={(e) =>
+                  updateSegment(index, {
+                    temperature: e.target.value,
+                  })
+                }
+              />
             </Box>
 
             <Box mb="default">

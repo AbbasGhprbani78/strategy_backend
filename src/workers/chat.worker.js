@@ -1,3 +1,4 @@
+require("dotenv").config();
 const { Worker } = require("bullmq");
 const { redisConnectionOptions } = require("../configs/redis");
 const { processChatMessageService } = require("../services/chatService");

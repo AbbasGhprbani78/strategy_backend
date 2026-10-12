@@ -88,7 +88,7 @@ const processChatMessageService = async ({
 
   try {
     response = await axios.post(
-      "http://127.0.0.1:8080/chatbot/chatbot",
+      "https://strategy.ratorai.com/ai/chatbot/chatbot",
       payload,
       {
         timeout: 300000,
@@ -160,7 +160,7 @@ const getChatJobStatusService = async ({ jobId, conversationId }) => {
 
 const getChatService = async ({ conversationId }) => {
   const response = await axios.get(
-    `http://127.0.0.1:8080/chatbot/history/${conversationId}`,
+    `https://strategy.ratorai.com/ai/chatbot/history/${conversationId}`,
     {
       params: {
         organization_id: conversationId,

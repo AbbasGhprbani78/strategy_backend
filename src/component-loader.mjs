@@ -1,6 +1,8 @@
 import "./admin-env.mjs";
 import { ComponentLoader } from "adminjs";
 import { ValidationError } from "adminjs";
+import { normalizePromptSegmentTemperature } from "./utils/promptSegmentTemperature.js";
+
 export const questionTypeValues = [
   { value: "RADIO", label: "رادیویی" },
   { value: "CHECKBOX", label: "چک‌باکس" },
@@ -305,6 +307,7 @@ export const validatePromptEditorSegmentsForSave = ({
       description: description || null,
       isRequired,
       content,
+      temperature: normalizePromptSegmentTemperature(row.temperature),
     });
   }
 
