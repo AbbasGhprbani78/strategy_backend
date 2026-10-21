@@ -5,16 +5,19 @@ const prisma = require("../../src/prismaClient");
 const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("GET /api/follow-up/follow-ups/:id", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let followUpA;
   let projectA;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+        scenario = await createTwoCompanyScenario(qa);
 
     projectA = await prisma.project.create({
       data: {
@@ -38,7 +41,7 @@ describe("GET /api/follow-up/follow-ups/:id", { concurrency: false }, () => {
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("returns 401 without token", async () => {

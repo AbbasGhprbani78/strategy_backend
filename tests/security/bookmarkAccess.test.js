@@ -4,15 +4,18 @@ const prisma = require("../../src/prismaClient");
 const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("bookmark access control", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let projectA;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+        scenario = await createTwoCompanyScenario(qa);
 
     projectA = await prisma.project.create({
       data: {
@@ -26,7 +29,7 @@ describe("bookmark access control", { concurrency: false }, () => {
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("owner can bookmark own project", async () => {

@@ -7,9 +7,12 @@ const {
   markNotificationAsReadController,
   deleteNotificationController,
 } = require("../controllers/notificationController");
+const {
+  notificationListQuerySchema,
+} = require("../validations/notificationQueryValidation");
 
 //گرفتن notification
-router.get("/", auth, getUserNotificationsController);
+router.get("/", auth, notificationListQuerySchema, getUserNotificationsController);
 //read کردن notif
 router.patch("/:id/read", auth, markNotificationAsReadController);
 router.delete("/:id", auth, deleteNotificationController);

@@ -4,24 +4,29 @@ const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTestUser,
   createTestCompany,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("follow-up route wiring", { concurrency: false }, () => {
+  let qa;
+
   let memberToken;
 
   before(async () => {
-    const company = await createTestCompany("routes");
+    qa = new QaOwnedResources();
+        const company = await createTestCompany("routes", qa);
     const member = await createTestUser({
       role: "MEMBER",
       companyId: company.id,
       usernameLabel: "routes_member",
+    
+      qa,
     });
     memberToken = member.accessToken;
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("GET /api/follow-up/follow-ups/:id is wired to handler (404 for missing record)", async () => {

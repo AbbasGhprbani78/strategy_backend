@@ -14,10 +14,25 @@
     "test:project-access": "node --test tests/projectAccessService.test.js tests/security/projectAccessAuthorization.test.js",
     "test:inbox": "node --test --test-concurrency=1 --test-force-exit tests/inbox/inboxAuthorization.test.js tests/inbox/planAccessSharedParity.test.js tests/inbox/formDelegationViewMode.test.js",
     "test:notifications": "node --test --test-concurrency=1 --test-force-exit tests/notifications/notificationPayloads.test.js tests/notifications/collaboratorActivityNotifications.test.js",
-    "test:unit": "node --test tests/measureDesirability.test.js tests/measurePeriodUtils.test.js tests/multiAnalysisRequiredFormUtils.test.js tests/projectPlan.test.js tests/conversationAnalysisFlow.test.js tests/conversationEnqueueDuplicate.test.js tests/conversationAnalysisFailure.test.js",
+    "test:unit": "node --test tests/unit/*.test.js tests/validations/*.test.js tests/measureDesirability.test.js tests/measurePeriodUtils.test.js tests/multiAnalysisRequiredFormUtils.test.js tests/projectPlan.test.js tests/conversationAnalysisFlow.test.js tests/conversationEnqueueDuplicate.test.js tests/conversationAnalysisFailure.test.js",
+    "test:api": "node --test tests/api/*.test.js",
+    "test:chat": "node --test --test-concurrency=1 --test-force-exit tests/chat/*.test.js",
+    "test:uploads": "node --test --test-concurrency=1 --test-force-exit tests/uploads/*.test.js tests/security/uploadsPathTraversal.test.js",
+    "test:strategy-monitoring": "node --test --test-concurrency=1 --test-force-exit tests/strategy-monitoring/*.test.js",
+    "test:strategy-monitoring-crud": "node --test --test-concurrency=1 --test-force-exit tests/strategy-monitoring/strategyMonitoringCrud.test.js tests/strategy-monitoring/strategyPlanActiveRoute.test.js",
+    "test:error-paths": "node --test --test-concurrency=1 --test-force-exit tests/error-paths/*.test.js",
+    "test:comments": "node --test --test-concurrency=1 --test-force-exit tests/comments/*.test.js",
+    "test:insight": "node --test --test-concurrency=1 --test-force-exit tests/insight/*.test.js",
+    "test:admin-env": "node --test tests/admin/*.test.mjs",
     "test:integration": "node --test --test-concurrency=1 --test-force-exit tests/auth/*.test.js tests/security/*.test.js",
-    "test:all": "node --test --test-concurrency=1 --test-force-exit tests/**/*.test.js",
-    "test:coverage": "node --experimental-test-coverage --test --test-concurrency=1 --test-force-exit tests/**/*.test.js",
+    "test:security-extra": "node --test --test-concurrency=1 --test-force-exit tests/security/massAssignment.test.js tests/security/idorExtra.test.js tests/security/roleEscalation.test.js tests/security/jwtSecurity.test.js tests/security/injectionAndPayload.test.js",
+    "test:reliability": "node --test --test-concurrency=1 --test-force-exit tests/reliability/*.test.js",
+    "test:contracts": "node --test --test-concurrency=1 --test-force-exit tests/contracts/*.test.js",
+    "test:env": "node --test --test-concurrency=1 --test-force-exit tests/env/*.test.js",
+    "test:query-count": "node --test --test-concurrency=1 --test-force-exit tests/perf/*.test.js",
+    "test:perf": "node tests/perf/runPerfBaseline.js",
+    "test:all": "node --test --test-concurrency=1 --test-force-exit tests/**/*.test.js tests/**/*.test.mjs",
+    "test:coverage": "node --experimental-test-coverage --test --test-concurrency=1 --test-force-exit tests/**/*.test.js tests/**/*.test.mjs",
     "admin": "node src/admin.mjs",
     "admin:build": "NODE_ENV=production node src/admin-build.mjs",
     "prisma:generate": "prisma generate",
@@ -58,5 +73,8 @@
   },
   "devDependencies": {
     "supertest": "^7.2.2"
+  },
+  "overrides": {
+    "proxy-addr": "2.0.8"
   }
 }

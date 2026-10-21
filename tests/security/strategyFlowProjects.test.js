@@ -4,7 +4,7 @@ const prisma = require("../../src/prismaClient");
 const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
   QA_PREFIX,
 } = require("../helpers/testFixtures");
 const { STRATEGY_PLANNING_CATEGORY_TITLE } = require("../../src/utils/buildStrategyProjectQuery");
@@ -13,6 +13,8 @@ const {
 } = require("../../src/services/companyAnalysisTierService");
 
 describe("GET /api/project/strategy-flow", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let strategyCategoryId;
   let strategyMultiFormId;
@@ -23,7 +25,8 @@ describe("GET /api/project/strategy-flow", { concurrency: false }, () => {
   let okrTier4SecondProjectId;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+    scenario = await createTwoCompanyScenario(qa);
 
     let strategyCategory = await prisma.analysisCategory.findFirst({
       where: { title: STRATEGY_PLANNING_CATEGORY_TITLE },
@@ -142,7 +145,7 @@ describe("GET /api/project/strategy-flow", { concurrency: false }, () => {
         id: { in: [strategyMultiFormId, otherMultiFormId].filter(Boolean) },
       },
     });
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   const companyGet = (path) =>

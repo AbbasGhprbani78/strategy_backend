@@ -6,18 +6,21 @@ const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTestUser,
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("change-credentials authorization", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+        scenario = await createTwoCompanyScenario(qa);
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   const patchCredentials = (token, body) =>
@@ -134,6 +137,8 @@ describe("change-credentials authorization", { concurrency: false }, () => {
       role: "SUPER_ADMIN",
       companyId: null,
       usernameLabel: "super_admin",
+    
+      qa,
     });
 
     const newUsername = `__qa_test__admin_change_${Date.now()}`;

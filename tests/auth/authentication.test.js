@@ -5,23 +5,28 @@ const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTestUser,
   createTestCompany,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("authentication", { concurrency: false }, () => {
+  let qa;
+
   let testUser;
 
   before(async () => {
-    const company = await createTestCompany("auth");
+    qa = new QaOwnedResources();
+        const company = await createTestCompany("auth", qa);
     testUser = await createTestUser({
       role: "MEMBER",
       companyId: company.id,
       usernameLabel: "auth_member",
+    
+      qa,
     });
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("POST /api/auth/login rejects missing credentials with 400", async () => {
@@ -72,11 +77,13 @@ describe("authentication", { concurrency: false }, () => {
   });
 
   it("GET /api/auth/me returns 401 for deleted user token", async () => {
-    const company = await createTestCompany("ephemeral_auth");
+    const company = await createTestCompany("ephemeral_auth", qa);
     const ephemeral = await createTestUser({
       role: "MEMBER",
       companyId: company.id,
       usernameLabel: "ephemeral",
+    
+      qa,
     });
 
     const resWhileAlive = await withAuthCookie(

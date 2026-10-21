@@ -4,10 +4,12 @@ const prisma = require("../../src/prismaClient");
 const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("unified inbox authorization", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let ownerProject;
   let viewAccessId;
@@ -18,7 +20,8 @@ describe("unified inbox authorization", { concurrency: false }, () => {
   let formProjectId;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+    scenario = await createTwoCompanyScenario(qa);
 
     ownerProject = await prisma.project.create({
       data: {
@@ -134,7 +137,7 @@ describe("unified inbox authorization", { concurrency: false }, () => {
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("invalid direction returns 400", async () => {

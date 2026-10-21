@@ -9,6 +9,7 @@ const { INACTIVE_STRATEGY_STATUSES } = require("../utils/strategyPlanResume");
 const {
   mapStrategyPlanAccessRowToInboxItem,
   parseInboxDirection,
+  PROJECT_ANALYSIS_INCLUDE_SELECT,
 } = require("../utils/inboxItemMappers");
 const {
   fetchReceivedStrategyPlanAccessPage,
@@ -71,7 +72,9 @@ const listStrategyPlanAccessInboxService = async (user, query = {}) => {
         grantedBy: { select: { id: true, username: true } },
         plan: {
           include: {
-            project: { select: { id: true, title: true } },
+            project: {
+              select: { id: true, title: true, ...PROJECT_ANALYSIS_INCLUDE_SELECT },
+            },
             approvals: { select: { type: true } },
           },
         },

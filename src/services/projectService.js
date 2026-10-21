@@ -21,7 +21,16 @@ const {
   getProject,
   isProjectExists,
 } = require("../repositories/projectRepository");
-const { startAnalysisProcessing } = require("./analysisProcessor.service");
+const {
+  startAnalysisProcessing,
+  startFinalOutputExtractorProcessing,
+} = require("./analysisProcessor.service");
+const { findActiveJobsForProject } = require("./conversation.queue.service");
+const {
+  ANALYSIS_RETRY_PHASE,
+  resolveRetryContextForProject,
+  resumeStatusForRetryPhase,
+} = require("../utils/analysisRetryContext");
 const { getFormById } = require("../repositories/analysisFormRepository");
 const {
   assertFormInEnabledTier,
@@ -1023,13 +1032,6 @@ const unlockProjectDeletionService = async (projectId, user) => {
   return { projectId, deletionLocked: false };
 };
 
-const resolveResumeStatusAfterFailure = (project) => {
-  if (project.initialAnalysis) {
-    return "REVIEWING";
-  }
-  return "ANALYSIS_PENDING";
-};
-
 const retryProjectAnalysisService = async (projectId, user) => {
   await assertProjectOwner(user, projectId);
 
@@ -1039,6 +1041,10 @@ const retryProjectAnalysisService = async (projectId, user) => {
       id: true,
       status: true,
       initialAnalysis: true,
+      finalAnalysis: true,
+      summaryAnalysis: true,
+      directFinalAnalysis: true,
+      analysisRetryContext: true,
     },
   });
 
@@ -1053,25 +1059,69 @@ const retryProjectAnalysisService = async (projectId, user) => {
     );
   }
 
-  const resumeStatus = resolveResumeStatusAfterFailure(project);
+  const retryContext = resolveRetryContextForProject(project);
+  const resumeStatus = resumeStatusForRetryPhase(retryContext.phase);
 
   await prisma.project.update({
     where: { id: projectId },
     data: { status: resumeStatus },
   });
 
-  const queueResult = await startAnalysisProcessing({
-    projectId,
-    user,
-    userInput: "",
-    understood: false,
-    source: "projectService.retryProjectAnalysisService",
-  });
+  if (retryContext.phase !== ANALYSIS_RETRY_PHASE.EXTRACTOR) {
+    let activeJobs;
+    try {
+      activeJobs = await findActiveJobsForProject(projectId);
+    } catch (lookupError) {
+      const err = new Error("Failed to inspect conversation queue jobs");
+      err.statusCode = 503;
+      err.code = "CONVERSATION_QUEUE_LOOKUP_FAILED";
+      err.cause = lookupError;
+      throw err;
+    }
+
+    if (activeJobs.length > 0) {
+      const existingJob = activeJobs[0];
+
+      await prisma.project.update({
+        where: { id: projectId },
+        data: { status: "AI_PROCESSING" },
+      });
+
+      return {
+        projectId,
+        previousStatus: "FAILED",
+        resumeStatus,
+        retryPhase: retryContext.phase,
+        jobId: existingJob.id,
+        status: "AI_PROCESSING",
+        deduplicated: true,
+      };
+    }
+  }
+
+  let queueResult;
+
+  if (retryContext.phase === ANALYSIS_RETRY_PHASE.EXTRACTOR) {
+    queueResult = await startFinalOutputExtractorProcessing({
+      projectId,
+      user,
+      source: "projectService.retryProjectAnalysisService:EXTRACTOR",
+    });
+  } else {
+    queueResult = await startAnalysisProcessing({
+      projectId,
+      user,
+      userInput: retryContext.userInput || "",
+      understood: false,
+      source: `projectService.retryProjectAnalysisService:${retryContext.phase}`,
+    });
+  }
 
   return {
     projectId,
     previousStatus: "FAILED",
     resumeStatus,
+    retryPhase: retryContext.phase,
     jobId: queueResult?.jobId ?? null,
     status: queueResult?.status ?? "AI_PROCESSING",
     deduplicated: Boolean(queueResult?.deduplicated),
@@ -1121,7 +1171,7 @@ const getProjectFormSchemaService = async (projectId, user) => {
 };
 
 const getProjectAnalysisStatusService = async (projectId, user) => {
-  await assertProjectWorkflowAccess(
+  const resolved = await assertProjectWorkflowAccess(
     user,
     projectId,
     PROJECT_WORKFLOW_ACTION.READ_ANALYSIS_STATUS,
@@ -1131,12 +1181,23 @@ const getProjectAnalysisStatusService = async (projectId, user) => {
     where: { id: projectId },
     select: {
       status: true,
+      mode: true,
+      formId: true,
+      multiAnalysisFormId: true,
       directFinalAnalysis: true,
       isShowText: true,
       initialAnalysis: true,
       finalAnalysis: true,
       summaryAnalysis: true,
       riskPercentage: true,
+      riskAnalysis: true,
+      keyStrategicInsights: true,
+      analysisRetryContext: true,
+      goals: {
+        include: {
+          goal: { select: { id: true, title: true } },
+        },
+      },
     },
   });
 
@@ -1144,7 +1205,44 @@ const getProjectAnalysisStatusService = async (projectId, user) => {
     createBadRequestError("پروژه یافت نشد", 404);
   }
 
-  return buildAnalysisStatusPayload(project);
+  const accessMeta = formatAccessForProjectResponse(
+    { id: user.id, role: user.role, companyId: user.companyId },
+    {
+      creatorId: resolved.project.creatorId,
+      status: project.status,
+      accesses: resolved.project.accesses ?? [],
+    },
+  );
+
+  const goals = (project.goals ?? []).map((projectGoal) => ({
+    id: projectGoal.goal.id,
+    title: projectGoal.goal.title,
+  }));
+
+  const analysisFormId = project.formId || project.multiAnalysisFormId;
+  let form = null;
+
+  if (analysisFormId) {
+    const analysisForm = await getFormById(analysisFormId);
+    if (analysisForm && analysisFormHasQuestions(analysisForm)) {
+      form = formatFormForClient(analysisForm);
+    }
+  }
+
+  const { goals: _goalsRelation, ...projectForAnalysisPayload } = project;
+
+  return {
+    ...buildAnalysisStatusPayload(projectForAnalysisPayload),
+    mode: project.mode,
+    formId: project.formId,
+    multiAnalysisFormId: project.multiAnalysisFormId,
+    directFinalAnalysis: project.directFinalAnalysis,
+    goals,
+    form,
+    isOwner: accessMeta.isOwner,
+    permission: accessMeta.permission,
+    access: accessMeta.access,
+  };
 };
 
 const FEATURED_PROJECT_SELECT = {

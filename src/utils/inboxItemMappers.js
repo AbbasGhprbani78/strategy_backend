@@ -25,6 +25,27 @@ const strategyPlanResourceTitle = (framework) => {
   return framework ?? "Strategy plan";
 };
 
+const PROJECT_ANALYSIS_INCLUDE_SELECT = {
+  form: { select: { id: true, title: true, titleFa: true } },
+  multiAnalysisForm: { select: { id: true, title: true, titleFa: true } },
+};
+
+const formatProjectAnalysisMeta = (project) => {
+  const analysis = project?.form || project?.multiAnalysisForm;
+  if (!analysis?.id) {
+    return {
+      analysisId: null,
+      analysisTitle: null,
+      analysisTitleFa: null,
+    };
+  }
+  return {
+    analysisId: analysis.id,
+    analysisTitle: analysis.title ?? null,
+    analysisTitleFa: analysis.titleFa ?? null,
+  };
+};
+
 const mapProjectRef = (project) => {
   if (!project?.id) {
     return null;
@@ -32,6 +53,7 @@ const mapProjectRef = (project) => {
   return {
     id: project.id,
     title: project.title ?? null,
+    ...formatProjectAnalysisMeta(project),
   };
 };
 
@@ -95,6 +117,7 @@ const mapStrategyPlanAccessRowToInboxItem = (row, direction) => {
     updatedAt: null,
     sharedBy: direction === "received" ? counterparty : undefined,
     sharedWith: direction === "sent" ? counterparty : undefined,
+    ...formatProjectAnalysisMeta(plan?.project),
   };
 };
 
@@ -137,6 +160,7 @@ const mapProjectPlanAccessRowToInboxItem = (row, direction) => {
     updatedAt: plan?.updatedAt ?? null,
     sharedBy: direction === "received" ? counterparty : undefined,
     sharedWith: direction === "sent" ? counterparty : undefined,
+    ...formatProjectAnalysisMeta(plan?.project),
   };
 };
 
@@ -144,6 +168,8 @@ module.exports = {
   toCounterparty,
   strategyPlanResourceTitle,
   mapProjectRef,
+  formatProjectAnalysisMeta,
+  PROJECT_ANALYSIS_INCLUDE_SELECT,
   parseInboxDirection,
   mapStrategyPlanAccessRowToInboxItem,
   mapProjectPlanAccessRowToInboxItem,

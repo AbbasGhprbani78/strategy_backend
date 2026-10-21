@@ -410,13 +410,15 @@ const buildInitialAnalysisPrompt = ({
   return JSON.stringify(promptObject, null, 2);
 };
 
+const MULTI_SOURCE_EXTRACTOR_OUTPUTS_KEY = "extractor_outputs";
+
 const buildInitialMultiAnalysisPrompt = ({
   promptSegments,
   title,
   selectedGoals,
   companyProfileData,
   readableFormResponses,
-  sourceProjectSummaries,
+  sourceProjectExtractorOutputs,
   domain,
   temperature,
 }) => {
@@ -432,7 +434,7 @@ const buildInitialMultiAnalysisPrompt = ({
     "Selected goals": Array.isArray(selectedGoals) ? selectedGoals : [],
     "User Clarification": "",
     domain: domain || "",
-    Summaries: sourceProjectSummaries || [],
+    [MULTI_SOURCE_EXTRACTOR_OUTPUTS_KEY]: sourceProjectExtractorOutputs || [],
     ...(readableFormResponses
       ? { "Form responses": readableFormResponses }
       : {}),
@@ -449,7 +451,7 @@ const buildFinalAnalysisPrompt = ({
   companyProfileData,
   readableFormResponses,
   mode,
-  sourceProjectSummaries,
+  sourceProjectExtractorOutputs,
 }) => {
   const promptObject = {
     "Analysis title": title,
@@ -467,7 +469,8 @@ const buildFinalAnalysisPrompt = ({
   };
 
   if (mode === "MULTI") {
-    promptObject.Summaries = sourceProjectSummaries || [];
+    promptObject[MULTI_SOURCE_EXTRACTOR_OUTPUTS_KEY] =
+      sourceProjectExtractorOutputs || [];
   }
 
   return JSON.stringify(promptObject, null, 2);
@@ -482,7 +485,7 @@ const buildDirectFinalAnalysisPrompt = ({
   selectedGoals,
   domain,
   readableFormResponses,
-  sourceProjectSummaries,
+  sourceProjectExtractorOutputs,
 }) => {
   const promptObject = {
     "Analysis title": title,
@@ -505,7 +508,8 @@ const buildDirectFinalAnalysisPrompt = ({
   };
 
   if (mode === "MULTI") {
-    promptObject.Summaries = sourceProjectSummaries || [];
+    promptObject[MULTI_SOURCE_EXTRACTOR_OUTPUTS_KEY] =
+      sourceProjectExtractorOutputs || [];
   }
 
   return JSON.stringify(promptObject, null, 2);
@@ -521,7 +525,7 @@ const buildFinalAnalysisWithCorrectionPrompt = ({
   selectedGoals,
   domain,
   readableFormResponses,
-  sourceProjectSummaries,
+  sourceProjectExtractorOutputs,
 }) => {
   const promptObject = {
     Recipes: buildRecipeSteps(promptSegments, 1),
@@ -538,7 +542,8 @@ const buildFinalAnalysisWithCorrectionPrompt = ({
   };
 
   if (mode === "MULTI") {
-    promptObject.Summaries = sourceProjectSummaries || [];
+    promptObject[MULTI_SOURCE_EXTRACTOR_OUTPUTS_KEY] =
+      sourceProjectExtractorOutputs || [];
   }
 
   if (readableFormResponses) {
@@ -548,18 +553,22 @@ const buildFinalAnalysisWithCorrectionPrompt = ({
   return JSON.stringify(promptObject, null, 2);
 };
 
-const buildSelectedSourceProjectSummaries = (selectedSourceProjects = []) => {
+
+
+const buildSelectedSourceProjectExtractorOutputs = (
+  selectedSourceProjects = [],
+) => {
   return selectedSourceProjects
     .map((item) => {
       const title =
         item?.form?.title?.trim() || item?.multiAnalysisForm?.title?.trim();
-      const summary = item?.sourceProject?.summaryAnalysis?.trim();
+      const extractorAiOutput = item?.sourceProject?.extractorAiOutput?.trim();
 
-      if (!title || !summary) return null;
+      if (!title || !extractorAiOutput) return null;
 
       return {
         title,
-        summary,
+        extractorAiOutput,
       };
     })
     .filter(Boolean);
@@ -614,9 +623,9 @@ module.exports = {
   buildFinalAnalysisPrompt,
   buildDirectFinalAnalysisPrompt,
   buildFinalAnalysisWithCorrectionPrompt,
-
   buildInitialMultiAnalysisPrompt,
-  buildSelectedSourceProjectSummaries,
+  buildSelectedSourceProjectExtractorOutputs,
+  MULTI_SOURCE_EXTRACTOR_OUTPUTS_KEY,
   getOrderedPromptSegments,
   pickPromptSegments,
   safeStringify,

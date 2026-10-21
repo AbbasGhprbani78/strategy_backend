@@ -21,7 +21,6 @@ async function verifyRecaptchaToken(token) {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     timeout: 10_000,
   });
-console.log(data);
   return data;
 }
 

@@ -1,6 +1,8 @@
 const axios = require("axios");
 const prisma = require("../prismaClient");
-const INDUSTRY_INSIGHT_API_URL = "https://strategy.ratorai.com/ai/industry";
+const { logSafeError } = require("../utils/safeLog");
+const { buildRatorAiUrl } = require("../config/ratorAiUrl");
+const { getCompanyBrandTitleForAi } = require("../utils/companyAiPayload");
 
 const formatRegion = (region) => {
   if (region === "INTERNATIONAL") return "International";
@@ -17,7 +19,7 @@ const buildIndustryInsightPayload = (company) => {
     region,
     company_profile: {
       basicInfo: {
-        companyName: company.name,
+        companyName: getCompanyBrandTitleForAi(company),
         industry,
         region,
       },
@@ -31,23 +33,19 @@ const buildIndustryInsightPayload = (company) => {
 };
 
 const syncIndustryInsightService = async (companyId) => {
-
   if (!companyId) {
-    console.log("[IndustryInsight] companyId is missing");
     return null;
   }
 
   try {
-    console.log("[IndustryInsight] STEP 1: Fetching company...");
-
     const company = await prisma.company.findUnique({
       where: { id: companyId },
       select: {
         id: true,
-        name: true,
         industry: true,
         basicInfo: {
           select: {
+            brandTitle: true,
             region: true,
           },
         },
@@ -66,119 +64,38 @@ const syncIndustryInsightService = async (companyId) => {
       },
     });
 
-    console.log("[IndustryInsight] STEP 2: Company fetched for companyId:", companyId);
-
     if (!company) {
-      console.error(
-        "[IndustryInsight] Company not found:",
-        companyId,
-      );
+      console.warn("[IndustryInsight] company not found", { companyId });
       return null;
     }
 
     if (!company.industry) {
-      console.error(
-        "[IndustryInsight] Company industry is missing:",
-        companyId,
-      );
+      console.warn("[IndustryInsight] company industry missing", { companyId });
       return null;
     }
 
     const payload = buildIndustryInsightPayload(company);
     const industry = payload.industry;
 
-    console.log("[IndustryInsight] STEP 3: Preparing request");
-    console.log("[IndustryInsight] URL:", INDUSTRY_INSIGHT_API_URL);
-    console.log(
-      "[IndustryInsight] Outgoing payload:",
-      JSON.stringify(payload, null, 2),
-    );
-
-    console.log("[IndustryInsight] STEP 4: ABOUT TO SEND REQUEST");
-
-    const startTime = Date.now();
-
-    const response = await axios.post(
-      INDUSTRY_INSIGHT_API_URL,
-      payload,
-      {
-        timeout: 120000,
-        headers: {
-          "Content-Type": "application/json",
-        },
+    const industryInsightUrl = buildRatorAiUrl("industry");
+    const response = await axios.post(industryInsightUrl, payload, {
+      timeout: 300000,
+      headers: {
+        "Content-Type": "application/json",
       },
-    );
-
-    console.log(
-      "[IndustryInsight] STEP 5: REQUEST COMPLETED",
-      `${Date.now() - startTime}ms`,
-    );
-
-    console.log("[IndustryInsight] Status:", response.status);
-    console.log("[IndustryInsight] Response:", response.data);
-
-    console.log("[IndustryInsight] STEP 6: Saving insight...");
+    });
 
     await prisma.industryInsight.create({
       data: {
         industryName: industry,
-        source: INDUSTRY_INSIGHT_API_URL,
+        source: industryInsightUrl,
         insightData: response.data,
       },
     });
 
-    console.log("[IndustryInsight] STEP 7: Insight saved");
-    console.log("[IndustryInsight] SERVICE SUCCESS");
-    console.log("========================================");
-
     return response.data;
   } catch (error) {
-    console.error("========================================");
-    console.error("[IndustryInsight] SERVICE FAILED");
-
-    console.error("[IndustryInsight] name:", error.name);
-    console.error("[IndustryInsight] message:", error.message);
-    console.error("[IndustryInsight] code:", error.code);
-
-    console.error(
-      "[IndustryInsight] isAxiosError:",
-      error.isAxiosError,
-    );
-
-    console.error(
-      "[IndustryInsight] response status:",
-      error.response?.status,
-    );
-
-    console.error(
-      "[IndustryInsight] response data:",
-      error.response?.data,
-    );
-
-    console.error(
-      "[IndustryInsight] response headers:",
-      error.response?.headers,
-    );
-
-    console.error(
-      "[IndustryInsight] request URL:",
-      error.config?.url,
-    );
-
-    console.error(
-      "[IndustryInsight] request method:",
-      error.config?.method,
-    );
-
-    console.error(
-      "[IndustryInsight] request data:",
-      error.config?.data,
-    );
-
-    console.error("[IndustryInsight] stack:", error.stack);
-
-    console.error("========================================");
-
+    logSafeError("[IndustryInsight] sync failed", error, { companyId });
     return null;
   }
 };
@@ -224,7 +141,7 @@ const getLatestIndustryInsightsService = async (companyId, limit = 10) => {
 
     return insights;
   } catch (error) {
-    console.error(error);
+    logSafeError("[IndustryInsight] list failed", error, { companyId });
     return [];
   }
 };

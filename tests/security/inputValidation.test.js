@@ -4,19 +4,24 @@ const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTestUser,
   createTestCompany,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("input validation", { concurrency: false }, () => {
+  let qa;
+
   let memberToken;
   let companyToken;
 
   before(async () => {
-    const company = await createTestCompany("validation");
+    qa = new QaOwnedResources();
+        const company = await createTestCompany("validation", qa);
     const member = await createTestUser({
       role: "MEMBER",
       companyId: company.id,
       usernameLabel: "validation_member",
+    
+      qa,
     });
     memberToken = member.accessToken;
 
@@ -24,12 +29,14 @@ describe("input validation", { concurrency: false }, () => {
       role: "COMPANY",
       companyId: company.id,
       usernameLabel: "validation_company",
+    
+      qa,
     });
     companyToken = companyUser.accessToken;
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   const authed = (method, path) =>
@@ -89,9 +96,13 @@ describe("input validation", { concurrency: false }, () => {
     assert.equal(res.status, 400);
   });
 
-  it("GET /api/strategy-plans/active rejects invalid framework enum", async () => {
-    const res = await authed("get", "/api/strategy-plans/active?framework=INVALID");
+  it("GET /api/inbox/project-access rejects invalid direction enum", async () => {
+    const res = await authed(
+      "get",
+      "/api/inbox/project-access?direction=INVALID",
+    );
     assert.equal(res.status, 400);
+    assert.ok(Array.isArray(res.body.errors));
   });
 
   it("GET /api/project-plans rejects negative page", async () => {

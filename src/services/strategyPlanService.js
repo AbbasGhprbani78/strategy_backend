@@ -1,4 +1,6 @@
 const axios = require("axios");
+const { buildRatorAiUrl } = require("../config/ratorAiUrl");
+const { getCompanyBrandTitleForAi } = require("../utils/companyAiPayload");
 const prisma = require("../prismaClient");
 const { createBadRequestError } = require("../utils");
 const { Prisma } = require("@prisma/client");
@@ -106,10 +108,9 @@ const toPlainJson = (value) => {
 };
 
 const GOAL_SETTING_COMPANY_SELECT = {
-  name: true,
   industry: true,
   basicInfo: {
-    select: { region: true },
+    select: { brandTitle: true, region: true },
   },
   productServices: {
     select: { name: true },
@@ -132,7 +133,7 @@ const formatGoalSettingRegion = (region) => {
 
 const buildGoalSettingCompanyProfile = (company) => ({
   basicInfo: {
-    companyName: company?.name || "",
+    companyName: getCompanyBrandTitleForAi(company),
     industry: company?.industry?.trim() || "",
     region: formatGoalSettingRegion(company?.basicInfo?.region),
   },
@@ -475,23 +476,21 @@ const recordFailedAiRun = async ({
   ]);
 };
 
-const STRATEGY_TRANSLATION_AI_URL =
-  "https://strategy.ratorai.com/ai/goal-setting/translate";
+const strategyTranslationAiUrl = () =>
+  buildRatorAiUrl("goal-setting/translate");
 
-const STRATEGY_BSC_COMPOSE_AI_URL =
-  "https://strategy.ratorai.com/ai/goal-setting/run";
+const strategyBscComposeAiUrl = () => buildRatorAiUrl("goal-setting/run");
 
-const STRATEGY_BSC_VALIDATE_AI_URL =
-  "https://strategy.ratorai.com/ai/goal-setting/bsc/validate";
+const strategyBscValidateAiUrl = () =>
+  buildRatorAiUrl("goal-setting/bsc/validate");
 
-const STRATEGY_BSC_KPI_AI_URL =
-  "https://strategy.ratorai.com/ai/goal-setting/bsc/kpi";
+const strategyBscKpiAiUrl = () => buildRatorAiUrl("goal-setting/bsc/kpi");
 
-const STRATEGY_BSC_KPI_VALIDATE_AI_URL =
-  "https://strategy.ratorai.com/ai/goal-setting/bsc/kpi/validate";
+const strategyBscKpiValidateAiUrl = () =>
+  buildRatorAiUrl("goal-setting/bsc/kpi/validate");
 
-const STRATEGY_OKR_VALIDATE_AI_URL =
-  "https://strategy.ratorai.com/ai/goal-setting/okr/validate";
+const strategyOkrValidateAiUrl = () =>
+  buildRatorAiUrl("goal-setting/okr/validate");
 
 const summarizeForLog = (value, { maxLength = 1500, maxDepth = 4 } = {}) => {
   const walk = (input, depth) => {
@@ -528,21 +527,12 @@ const summarizeForLog = (value, { maxLength = 1500, maxDepth = 4 } = {}) => {
   return walk(value, 0);
 };
 
-const logOutgoingStrategyAiPayload = (label, url, payload) => {
-  console.log(`[${label}] URL:`, url);
-  console.log(`[${label}] Outgoing payload:`, JSON.stringify(payload, null, 2));
-};
+const logOutgoingStrategyAiPayload = () => {};
 
-const logStrategyAiResponse = (label, status, data) => {
-  console.log(`[${label}] Status:`, status);
-  console.log(
-    `[${label}] Response:`,
-    JSON.stringify(summarizeForLog(data), null, 2),
-  );
-};
+const logStrategyAiResponse = () => {};
 
 const callStrategyTranslationAi = async (payload, { projectId } = {}) => {
-  const url = STRATEGY_TRANSLATION_AI_URL;
+  const url = strategyTranslationAiUrl();
   logOutgoingStrategyAiPayload("Strategy Translation AI", url, payload);
 
   try {
@@ -591,7 +581,7 @@ const callBscComposeAi = async (
   payload,
   { projectId, strategyPlanId } = {},
 ) => {
-  const url = STRATEGY_BSC_COMPOSE_AI_URL;
+  const url = strategyBscComposeAiUrl();
   logOutgoingStrategyAiPayload("BSC Compose AI", url, payload);
 
   try {
@@ -637,7 +627,7 @@ const callOkrValidateAi = async (
   payload,
   { projectId, strategyPlanId } = {},
 ) => {
-  const url = STRATEGY_OKR_VALIDATE_AI_URL;
+  const url = strategyOkrValidateAiUrl();
   logOutgoingStrategyAiPayload("OKR Validate AI", url, payload);
 
   try {
@@ -683,7 +673,7 @@ const callBscValidateAi = async (
   payload,
   { projectId, strategyPlanId } = {},
 ) => {
-  const url = STRATEGY_BSC_VALIDATE_AI_URL;
+  const url = strategyBscValidateAiUrl();
   logOutgoingStrategyAiPayload("BSC Validate AI", url, payload);
 
   try {
@@ -726,7 +716,7 @@ const callBscValidateAi = async (
 };
 
 const callBscKpiAi = async (payload, { projectId, strategyPlanId } = {}) => {
-  const url = STRATEGY_BSC_KPI_AI_URL;
+  const url = strategyBscKpiAiUrl();
   logOutgoingStrategyAiPayload("BSC KPI AI", url, payload);
 
   try {
@@ -772,7 +762,7 @@ const callBscKpiValidateAi = async (
   payload,
   { projectId, strategyPlanId } = {},
 ) => {
-  const url = STRATEGY_BSC_KPI_VALIDATE_AI_URL;
+  const url = strategyBscKpiValidateAiUrl();
   logOutgoingStrategyAiPayload("BSC KPI Validate AI", url, payload);
 
   try {
@@ -823,14 +813,9 @@ const callStrategyAi = async (payload) => {
     return buildMockStrategyAiResponse(payload);
   }
 
-  const url = process.env.STRATEGY_AI_URL;
-
-  if (!url) {
-    createBadRequestError(
-      "آدرس سرویس هوش مصنوعی استراتژی تنظیم نشده است (STRATEGY_AI_URL). برای تست، STRATEGY_AI_MOCK=true را فعال کنید.",
-      500,
-    );
-  }
+  const url =
+    String(process.env.STRATEGY_AI_URL || "").trim() ||
+    strategyBscComposeAiUrl();
 
   logOutgoingStrategyAiPayload("Strategy AI", url, payload);
 

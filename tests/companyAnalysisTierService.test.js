@@ -8,21 +8,26 @@ const {
 const {
   createTestCompany,
   createTestUser,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("./helpers/testFixtures");
 
 describe("getCompanyAnalysisTiersService projectCount", { concurrency: false }, () => {
+  let qa;
+
   let company;
   let member;
   let form;
   let tier1Config;
 
   before(async () => {
-    company = await createTestCompany("tier-count");
+    qa = new QaOwnedResources();
+    company = await createTestCompany("tier-count", qa);
     member = await createTestUser({
       role: "MEMBER",
       companyId: company.id,
       usernameLabel: "tierCountMember",
+    
+      qa,
     });
 
     form = await prisma.analysisForm.create({
@@ -80,7 +85,7 @@ describe("getCompanyAnalysisTiersService projectCount", { concurrency: false }, 
       where: { companyId: company.id },
     });
     await prisma.analysisForm.delete({ where: { id: form.id } });
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("returns projectCount per analysis and completedCount by distinct analyses", async () => {

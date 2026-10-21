@@ -435,6 +435,8 @@ model Project {
 
   riskAnalysis        String?            @db.Text
   keyStrategicInsights String?   @db.Text
+  /// Full raw response body from POST /extractor (internal / audit; not returned to clients).
+  extractorAiOutput   String?            @db.Text
 
   ratings          ProjectRatingHistory[]
   accesses         ProjectAccess[]
@@ -462,6 +464,9 @@ model Project {
   deletionLockedBy   User?     @relation("ProjectDeletionLockedBy", fields: [deletionLockedById], references: [id], onDelete: SetNull)
 
   formCollaboration FormCollaboration?
+
+  /// Failed analysis step for resume: { phase, userInput? }
+  analysisRetryContext Json?
 
   @@index([status])
   @@index([companyId])

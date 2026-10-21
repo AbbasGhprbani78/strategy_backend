@@ -1,0 +1,4588 @@
+openapi: 3.0.3
+info:
+  title: RatorAI Strategy Backend API
+  version: 1.0.0
+  description: |
+    Generated from Express route modules under src/routes and mounts in src/app.js.
+    Response component schemas align with tests/contracts/schemas.js.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+  schemas:
+    SuccessEnvelope:
+      type: object
+      required: [status, success, data]
+      properties:
+        status:
+          type: integer
+        success:
+          type: boolean
+          enum: [true]
+        data: {}
+    AuthMiddlewareError:
+      type: object
+      required: [status, success, error]
+      properties:
+        status:
+          type: integer
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: string
+        data: {}
+    ErrorHandlerError:
+      type: object
+      required: [status, success, message]
+      properties:
+        status:
+          type: integer
+        success:
+          type: boolean
+          enum: [false]
+        message:
+          type: string
+        code:
+          type: string
+        data: {}
+    LoginResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [user]
+              properties:
+                user:
+                  type: object
+                  required: [id, username, role]
+                  properties:
+                    id:
+                      type: string
+                    username:
+                      type: string
+                    role:
+                      type: string
+                    companyId:
+                      type: string
+                      nullable: true
+    MeResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [id, username, role, progress, nextRoute]
+    NotificationListResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: array
+          items:
+            type: object
+    ChatEnqueueResponse:
+      type: object
+      required: [success, jobId]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        jobId:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+        deduplicated:
+          type: boolean
+paths:
+  /api/analysis:
+    post:
+      tags: [analysis]
+      operationId: post__api_analysis
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/analysis-categories:
+    get:
+      tags: [analysis-categories]
+      operationId: get__api_analysis_categories
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/analysis/{formId}:
+    get:
+      tags: [analysis]
+      operationId: get__api_analysis_formId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/analysis/{id}:
+    post:
+      tags: [analysis]
+      operationId: post__api_analysis_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/analysis/analysis-statistics:
+    get:
+      tags: [analysis]
+      operationId: get__api_analysis_analysis_statistics
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/analysis/modes:
+    get:
+      tags: [analysis]
+      operationId: get__api_analysis_modes
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/analysis/tiers:
+    get:
+      tags: [analysis]
+      operationId: get__api_analysis_tiers
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/auth/change-credentials:
+    patch:
+      tags: [auth]
+      operationId: patch__api_auth_change_credentials
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/auth/changepassword:
+    put:
+      tags: [auth]
+      operationId: put__api_auth_changepassword
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/auth/login:
+    post:
+      tags: [auth]
+      operationId: post__api_auth_login
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/auth/logout:
+    post:
+      tags: [auth]
+      operationId: post__api_auth_logout
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/auth/me:
+    get:
+      tags: [auth]
+      operationId: get__api_auth_me
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: post__api_auth_refresh
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/bookmark:
+    get:
+      tags: [bookmark]
+      operationId: get__api_bookmark
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/bookmark/{id}:
+    delete:
+      tags: [bookmark]
+      operationId: delete__api_bookmark_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [bookmark]
+      operationId: post__api_bookmark_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/chat:
+    get:
+      tags: [chat]
+      operationId: get__api_chat
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [chat]
+      operationId: post__api_chat
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/chat/jobs/{jobId}:
+    get:
+      tags: [chat]
+      operationId: get__api_chat_jobs_jobId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/comment:
+    get:
+      tags: [comment]
+      operationId: get__api_comment
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/comment/{commentId}:
+    delete:
+      tags: [comment]
+      operationId: delete__api_comment_commentId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/comment/{projectId}:
+    post:
+      tags: [comment]
+      operationId: post__api_comment_projectId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/companyuser:
+    post:
+      tags: [companyuser]
+      operationId: post__api_companyuser
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/companyuser/{id}:
+    delete:
+      tags: [companyuser]
+      operationId: delete__api_companyuser_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    put:
+      tags: [companyuser]
+      operationId: put__api_companyuser_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/companyuser/{section}:
+    post:
+      tags: [companyuser]
+      operationId: post__api_companyuser_section_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/companyuser/{section}/{id}:
+    delete:
+      tags: [companyuser]
+      operationId: delete__api_companyuser_section_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    patch:
+      tags: [companyuser]
+      operationId: patch__api_companyuser_section_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/companyuser/colleague/{id}:
+    get:
+      tags: [companyuser]
+      operationId: get__api_companyuser_colleague_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/companyuser/company-basic-info:
+    post:
+      tags: [companyuser]
+      operationId: post__api_companyuser_company_basic_info
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/companyuser/company-profile:
+    get:
+      tags: [companyuser]
+      operationId: get__api_companyuser_company_profile
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/companyuser/members:
+    get:
+      tags: [companyuser]
+      operationId: get__api_companyuser_members
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/config:
+    get:
+      tags: [config]
+      operationId: get__api_config
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/config/product-services:
+    get:
+      tags: [config]
+      operationId: get__api_config_product_services
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/config/revenue-centers:
+    get:
+      tags: [config]
+      operationId: get__api_config_revenue_centers
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/dashboard:
+    get:
+      tags: [dashboard]
+      operationId: get__api_dashboard
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/dashboard/company-insight:
+    get:
+      tags: [dashboard]
+      operationId: get__api_dashboard_company_insight
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/featuredanalysis:
+    get:
+      tags: [featuredanalysis]
+      operationId: get__api_featuredanalysis
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/featuredanalysis/{analysisId}/projects:
+    get:
+      tags: [featuredanalysis]
+      operationId: get__api_featuredanalysis_analysisId_projects
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/follow-up:
+    get:
+      tags: [follow-up]
+      operationId: get__api_follow_up
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/follow-up/{id}/follow-ups:
+    post:
+      tags: [follow-up]
+      operationId: post__api_follow_up_id_follow_ups
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/follow-up/follow-ups/{id}:
+    get:
+      tags: [follow-up]
+      operationId: get__api_follow_up_follow_ups_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/follow-up/forms/active:
+    get:
+      tags: [follow-up]
+      operationId: get__api_follow_up_forms_active
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/illustrated:
+    get:
+      tags: [illustrated]
+      operationId: get__api_illustrated
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/illustrated/{id}:
+    delete:
+      tags: [illustrated]
+      operationId: delete__api_illustrated_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [illustrated]
+      operationId: post__api_illustrated_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/inbox/form-delegations:
+    get:
+      tags: [inbox]
+      operationId: get__api_inbox_form_delegations
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/inbox/form-delegations/{delegationId}:
+    get:
+      tags: [inbox]
+      operationId: get__api_inbox_form_delegations_delegationId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/inbox/project-access:
+    get:
+      tags: [inbox]
+      operationId: get__api_inbox_project_access
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/inbox/project-plan-access:
+    get:
+      tags: [inbox]
+      operationId: get__api_inbox_project_plan_access
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/inbox/strategy-plan-access:
+    get:
+      tags: [inbox]
+      operationId: get__api_inbox_strategy_plan_access
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/industryinsight:
+    get:
+      tags: [industryinsight]
+      operationId: get__api_industryinsight
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/insight:
+    get:
+      tags: [insight]
+      operationId: get__api_insight
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/insight/sync:
+    post:
+      tags: [insight]
+      operationId: post__api_insight_sync
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/notification:
+    get:
+      tags: [notification]
+      operationId: get__api_notification
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/notification/{id}:
+    delete:
+      tags: [notification]
+      operationId: delete__api_notification_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/notification/{id}/read:
+    patch:
+      tags: [notification]
+      operationId: patch__api_notification_id_read
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/profile/{section}:
+    post:
+      tags: [profile]
+      operationId: post__api_profile_section_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/profile/{section}/{id}:
+    delete:
+      tags: [profile]
+      operationId: delete__api_profile_section_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    patch:
+      tags: [profile]
+      operationId: patch__api_profile_section_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/profile/user-info:
+    post:
+      tags: [profile]
+      operationId: post__api_profile_user_info
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project:
+    get:
+      tags: [project]
+      operationId: get__api_project
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [project]
+      operationId: post__api_project
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plan-actions/{actionId}:
+    delete:
+      tags: [project-plan-actions]
+      operationId: delete__api_project_plan_actions_actionId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    patch:
+      tags: [project-plan-actions]
+      operationId: patch__api_project_plan_actions_actionId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plan-actions/{actionId}/progress:
+    patch:
+      tags: [project-plan-actions]
+      operationId: patch__api_project_plan_actions_actionId_progress
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plan-actions/{actionId}/progress-history:
+    get:
+      tags: [project-plan-actions]
+      operationId: get__api_project_plan_actions_actionId_progress_history
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plans:
+    get:
+      tags: [project-plans]
+      operationId: get__api_project_plans
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plans/{planId}:
+    delete:
+      tags: [project-plans]
+      operationId: delete__api_project_plans_planId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    get:
+      tags: [project-plans]
+      operationId: get__api_project_plans_planId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plans/{planId}/actions:
+    post:
+      tags: [project-plans]
+      operationId: post__api_project_plans_planId_actions
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plans/{planId}/actions/completions:
+    patch:
+      tags: [project-plans]
+      operationId: patch__api_project_plans_planId_actions_completions
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plans/{planId}/actions/descriptions:
+    patch:
+      tags: [project-plans]
+      operationId: patch__api_project_plans_planId_actions_descriptions
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plans/{planId}/collaborators:
+    get:
+      tags: [project-plans]
+      operationId: get__api_project_plans_planId_collaborators
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [project-plans]
+      operationId: post__api_project_plans_planId_collaborators
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plans/{planId}/collaborators/{userId}:
+    delete:
+      tags: [project-plans]
+      operationId: delete__api_project_plans_planId_collaborators_userId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    patch:
+      tags: [project-plans]
+      operationId: patch__api_project_plans_planId_collaborators_userId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plans/{planId}/lock:
+    post:
+      tags: [project-plans]
+      operationId: post__api_project_plans_planId_lock
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project-plans/shared-with-me:
+    get:
+      tags: [project-plans]
+      operationId: get__api_project_plans_shared_with_me
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}:
+    delete:
+      tags: [project]
+      operationId: delete__api_project_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    get:
+      tags: [project]
+      operationId: get__api_project_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [project]
+      operationId: post__api_project_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/access:
+    put:
+      tags: [project]
+      operationId: put__api_project_id_access
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/analysis-retry:
+    post:
+      tags: [project]
+      operationId: post__api_project_id_analysis_retry
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/analysis-status:
+    get:
+      tags: [project]
+      operationId: get__api_project_id_analysis_status
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/deletion-lock:
+    delete:
+      tags: [project]
+      operationId: delete__api_project_id_deletion_lock
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [project]
+      operationId: post__api_project_id_deletion_lock
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/form-collaboration:
+    get:
+      tags: [project]
+      operationId: get__api_project_id_form_collaboration
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [project]
+      operationId: post__api_project_id_form_collaboration
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/form-collaboration/aggregate-preview:
+    get:
+      tags: [project]
+      operationId: get__api_project_id_form_collaboration_aggregate_preview
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/form-collaboration/apply-aggregated:
+    post:
+      tags: [project]
+      operationId: post__api_project_id_form_collaboration_apply_aggregated
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/form-collaboration/delegations:
+    post:
+      tags: [project]
+      operationId: post__api_project_id_form_collaboration_delegations
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/form-collaboration/read-only-snapshot:
+    get:
+      tags: [project]
+      operationId: get__api_project_id_form_collaboration_read_only_snapshot
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/form-collaboration/responses/me:
+    put:
+      tags: [project]
+      operationId: put__api_project_id_form_collaboration_responses_me
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{id}/form-schema:
+    get:
+      tags: [project]
+      operationId: get__api_project_id_form_schema
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/{projectId}/plan:
+    get:
+      tags: [project]
+      operationId: get__api_project_projectId_plan
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [project]
+      operationId: post__api_project_projectId_plan
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/members:
+    get:
+      tags: [project]
+      operationId: get__api_project_members
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/multi:
+    get:
+      tags: [project]
+      operationId: get__api_project_multi
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [project]
+      operationId: post__api_project_multi
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/myproject:
+    get:
+      tags: [project]
+      operationId: get__api_project_myproject
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/search:
+    get:
+      tags: [project]
+      operationId: get__api_project_search
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/strategy-flow:
+    get:
+      tags: [project]
+      operationId: get__api_project_strategy_flow
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/tab/multi/{id}:
+    get:
+      tags: [project]
+      operationId: get__api_project_tab_multi_id_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/project/tabs:
+    get:
+      tags: [project]
+      operationId: get__api_project_tabs
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}:
+    get:
+      tags: [strategy-plans]
+      operationId: get__api_strategy_plans_strategyPlanId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/collaborators:
+    get:
+      tags: [strategy-plans]
+      operationId: get__api_strategy_plans_strategyPlanId_collaborators
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_strategyPlanId_collaborators
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/collaborators/{userId}:
+    delete:
+      tags: [strategy-plans]
+      operationId: delete__api_strategy_plans_strategyPlanId_collaborators_userId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    patch:
+      tags: [strategy-plans]
+      operationId: patch__api_strategy_plans_strategyPlanId_collaborators_userId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/kpis/approve:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_strategyPlanId_kpis_approve
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/kpis/validate:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_strategyPlanId_kpis_validate
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/map/approve:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_strategyPlanId_map_approve
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/map/validate:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_strategyPlanId_map_validate
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/measures:
+    get:
+      tags: [strategy-plans]
+      operationId: get__api_strategy_plans_strategyPlanId_measures
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/measures/sync:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_strategyPlanId_measures_sync
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/table/approve:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_strategyPlanId_table_approve
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/{strategyPlanId}/table/validate:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_strategyPlanId_table_validate
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/active:
+    get:
+      tags: [strategy-plans]
+      operationId: get__api_strategy_plans_active
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/active/kpis/approve:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_active_kpis_approve
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/active/kpis/validate:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_active_kpis_validate
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/active/map/approve:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_active_map_approve
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/active/map/validate:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_active_map_validate
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/active/measures:
+    get:
+      tags: [strategy-plans]
+      operationId: get__api_strategy_plans_active_measures
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/active/measures/sync:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_active_measures_sync
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/active/table/approve:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_active_table_approve
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/active/table/validate:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_active_table_validate
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/by-project/{projectId}:
+    get:
+      tags: [strategy-plans]
+      operationId: get__api_strategy_plans_by_project_projectId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/by-project/{projectId}/kpis/approve:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_by_project_projectId_kpis_approve
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/by-project/{projectId}/kpis/validate:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_by_project_projectId_kpis_validate
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/by-project/{projectId}/map/approve:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_by_project_projectId_map_approve
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/by-project/{projectId}/map/validate:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_by_project_projectId_map_validate
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/by-project/{projectId}/measures:
+    get:
+      tags: [strategy-plans]
+      operationId: get__api_strategy_plans_by_project_projectId_measures
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/by-project/{projectId}/measures/sync:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_by_project_projectId_measures_sync
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/by-project/{projectId}/table/approve:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_by_project_projectId_table_approve
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/by-project/{projectId}/table/validate:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_by_project_projectId_table_validate
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/shared-with-me:
+    get:
+      tags: [strategy-plans]
+      operationId: get__api_strategy_plans_shared_with_me
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/strategy-translation:
+    post:
+      tags: [strategy-plans]
+      operationId: post__api_strategy_plans_strategy_translation
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy-plans/workspace:
+    get:
+      tags: [strategy-plans]
+      operationId: get__api_strategy_plans_workspace
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/by-project/{projectId}/measures/{measureIndex}/monitoring:
+    get:
+      tags: [strategy]
+      operationId: get__api_strategy_by_project_projectId_measures_measureIndex_monitoring
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [strategy]
+      operationId: post__api_strategy_by_project_projectId_measures_measureIndex_monitoring
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/by-project/{projectId}/measures/{measureIndex}/monitoring/confirm:
+    post:
+      tags: [strategy]
+      operationId: post__api_strategy_by_project_projectId_measures_measureIndex_monitoring_confirm
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/by-project/{projectId}/measures/{measureIndex}/monitoring/periods/{periodIndex}/measurement:
+    patch:
+      tags: [strategy]
+      operationId: patch__api_strategy_by_project_projectId_measures_measureIndex_monitoring_periods_periodIndex_measurement
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/by-project/{projectId}/measures/{measureIndex}/monitoring/planning:
+    patch:
+      tags: [strategy]
+      operationId: patch__api_strategy_by_project_projectId_measures_measureIndex_monitoring_planning
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/measures/{measureId}/monitoring:
+    post:
+      tags: [strategy]
+      operationId: post__api_strategy_measures_measureId_monitoring
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/measures/{measureIndex}/monitoring:
+    get:
+      tags: [strategy]
+      operationId: get__api_strategy_measures_measureIndex_monitoring
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [strategy]
+      operationId: post__api_strategy_measures_measureIndex_monitoring
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/measures/{measureIndex}/monitoring/confirm:
+    post:
+      tags: [strategy]
+      operationId: post__api_strategy_measures_measureIndex_monitoring_confirm
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/measures/{measureIndex}/monitoring/periods/{periodIndex}/measurement:
+    patch:
+      tags: [strategy]
+      operationId: patch__api_strategy_measures_measureIndex_monitoring_periods_periodIndex_measurement
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/measures/{measureIndex}/monitoring/planning:
+    patch:
+      tags: [strategy]
+      operationId: patch__api_strategy_measures_measureIndex_monitoring_planning
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/monitoring/{monitoringId}:
+    get:
+      tags: [strategy]
+      operationId: get__api_strategy_monitoring_monitoringId_
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/monitoring/{monitoringId}/confirm:
+    post:
+      tags: [strategy]
+      operationId: post__api_strategy_monitoring_monitoringId_confirm
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/monitoring/{monitoringId}/periods/{periodId}/measurement:
+    patch:
+      tags: [strategy]
+      operationId: patch__api_strategy_monitoring_monitoringId_periods_periodId_measurement
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/monitoring/{monitoringId}/planning:
+    patch:
+      tags: [strategy]
+      operationId: patch__api_strategy_monitoring_monitoringId_planning
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/plans/{strategyPlanId}/measures/{measureIndex}/monitoring:
+    get:
+      tags: [strategy]
+      operationId: get__api_strategy_plans_strategyPlanId_measures_measureIndex_monitoring
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+    post:
+      tags: [strategy]
+      operationId: post__api_strategy_plans_strategyPlanId_measures_measureIndex_monitoring
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/plans/{strategyPlanId}/measures/{measureIndex}/monitoring/confirm:
+    post:
+      tags: [strategy]
+      operationId: post__api_strategy_plans_strategyPlanId_measures_measureIndex_monitoring_confirm
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/plans/{strategyPlanId}/measures/{measureIndex}/monitoring/periods/{periodIndex}/measurement:
+    patch:
+      tags: [strategy]
+      operationId: patch__api_strategy_plans_strategyPlanId_measures_measureIndex_monitoring_periods_periodIndex_measurement
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /api/strategy/plans/{strategyPlanId}/measures/{measureIndex}/monitoring/planning:
+    patch:
+      tags: [strategy]
+      operationId: patch__api_strategy_plans_strategyPlanId_measures_measureIndex_monitoring_planning
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'
+  /test:
+    get:
+      tags: [misc]
+      operationId: get__test
+      responses:
+        '200':
+          description: OK
+        '202':
+          description: Accepted
+        '400':
+          description: Validation or bad request
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ErrorHandlerError'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMiddlewareError'

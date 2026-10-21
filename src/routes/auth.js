@@ -20,8 +20,15 @@ const {
 const {
   changeCredentialSchema,
 } = require("../validations/changeCredentialsValidations");
+const { loginRateLimiter } = require("../middleware/loginRateLimit");
 
-router.post("/login", loginSchema, /* verifyLoginRecaptcha, */ login);
+router.post(
+  "/login",
+  loginSchema,
+  loginRateLimiter,
+  /* verifyLoginRecaptcha, */
+  login,
+);
 
 router.get("/me", auth, getMe);
 

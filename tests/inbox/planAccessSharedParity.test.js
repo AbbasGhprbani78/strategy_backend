@@ -16,16 +16,19 @@ const {
 } = require("../../src/services/projectPlanCollaboratorsService");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("inbox plan-access parity with shared-with-me", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let strategyPlanId;
   let projectPlanId;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+    scenario = await createTwoCompanyScenario(qa);
 
     const strategyProject = await prisma.project.create({
       data: {
@@ -88,7 +91,7 @@ describe("inbox plan-access parity with shared-with-me", { concurrency: false },
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("strategy: received inbox total matches shared-with-me", async () => {

@@ -9,7 +9,7 @@ const {
   buildDirectFinalAnalysisPrompt,
   buildFinalAnalysisWithCorrectionPrompt,
   buildInitialMultiAnalysisPrompt,
-  buildSelectedSourceProjectSummaries,
+  buildSelectedSourceProjectExtractorOutputs,
   getOrderedPromptSegments,
   pickPromptSegments,
   safeStringify,
@@ -121,40 +121,94 @@ const getProjectForm = async (project) => {
   createBadRequestError("نوع پروژه نامعتبر است");
 };
 
-const sendPromptToAnalyze = async (prompt, mode = "SINGLE") => {
+const {
+  isAnalysisAiMockEnabled,
+  getAnalysisAiBaseUrl,
+  ANALYSIS_AXIOS_TIMEOUT_MS,
+} = require("../config/analysisAiConfig");
+const {
+  buildAnalysisHttpHeaders,
+  buildAnalysisRequestId,
+} = require("../utils/analysisAiHttpContext");
+const { logAnalysisAiInbound } = require("../utils/analysisAiInboundLog");
+const { logAnalysisAiOutbound } = require("../utils/analysisAiOutboundLog");
+const { buildExtractorPersistData } = require("../utils/extractorAiPersist");
+const { clearProjectAnalysisRetryContext } = require("../utils/analysisFailure");
+
+const resolveAnalyzeEndpoint = (mode = "SINGLE") =>
+  mode === "MULTI" ? "full_analyze" : "analyze";
+
+const sendPromptToAnalyze = async (prompt, mode = "SINGLE", aiHttpContext = null) => {
   const payload = typeof prompt === "string" ? JSON.parse(prompt) : prompt;
 
-  const endpoint = mode === "MULTI" ? "full_analyze" : "analyze";
-  const url = `https://strategy.ratorai.com/ai/${endpoint}`;
+  const endpoint = resolveAnalyzeEndpoint(mode);
 
-  console.log(
-    [
-      "",
-      "========== AI Analyze Request ==========",
-      `Mode     : ${mode}`,
-      `Endpoint : ${endpoint}`,
-      `URL      : ${url}`,
-      "Payload  :",
-      safeStringify(payload),
-      "========================================",
-      "",
-    ].join("\n"),
-  );
+  if (isAnalysisAiMockEnabled()) {
+    const { mockAnalyzeResponse } = require("../mocks/analysisAiMock");
+    const mockData = mockAnalyzeResponse(mode);
+    logAnalysisAiInbound(mockData, {
+      endpoint: resolveAnalyzeEndpoint(mode),
+      mode,
+      mock: true,
+      projectId: aiHttpContext?.projectId ?? null,
+      jobId: aiHttpContext?.jobId ?? null,
+      attemptsMade: aiHttpContext?.attemptsMade ?? null,
+      analysisPhase: aiHttpContext?.analysisPhase ?? null,
+      ...(aiHttpContext?.outboundLog ?? {}),
+    });
+    return mockData;
+  }
+
+  const url = `${getAnalysisAiBaseUrl()}/${endpoint}`;
+  const requestId = aiHttpContext?.projectId
+    ? buildAnalysisRequestId({ ...aiHttpContext, endpoint })
+    : null;
+  const startedAt = Date.now();
+
+  logAnalysisAiOutbound({
+    url,
+    endpoint,
+    mode,
+    projectId: aiHttpContext?.projectId ?? null,
+    jobId: aiHttpContext?.jobId ?? null,
+    attemptsMade: aiHttpContext?.attemptsMade ?? null,
+    analysisPhase: aiHttpContext?.analysisPhase ?? null,
+    ...(aiHttpContext?.outboundLog ?? {}),
+  });
 
   try {
     const response = await axios.post(url, payload, {
-      headers: { "Content-Type": "application/json" },
-      timeout: 120000,
+      headers: buildAnalysisHttpHeaders(
+        aiHttpContext ? { ...aiHttpContext, endpoint } : null,
+      ),
+      timeout: ANALYSIS_AXIOS_TIMEOUT_MS,
     });
-    console.log(response.data);
+
+    logAnalysisAiInbound(response.data, {
+      endpoint,
+      mode,
+      mock: false,
+      durationMs: Date.now() - startedAt,
+      analysisRequestId: requestId,
+      projectId: aiHttpContext?.projectId ?? null,
+      jobId: aiHttpContext?.jobId ?? null,
+      attemptsMade: aiHttpContext?.attemptsMade ?? null,
+      analysisPhase: aiHttpContext?.analysisPhase ?? null,
+      ...(aiHttpContext?.outboundLog ?? {}),
+    });
 
     return response.data;
   } catch (error) {
-    console.error("AI API request failed", {
+    const { logSafeError } = require("../utils/safeLog");
+    logSafeError("AI analyze request failed", error, {
       url,
-      status: error.response?.status,
-      data: error.response?.data,
-      message: error.message,
+      mode,
+      endpoint,
+      durationMs: Date.now() - startedAt,
+      analysisRequestId: requestId,
+      jobId: aiHttpContext?.jobId ?? null,
+      attemptsMade: aiHttpContext?.attemptsMade ?? null,
+      projectId: aiHttpContext?.projectId ?? null,
     });
 
     const apiMessage =
@@ -164,6 +218,108 @@ const sendPromptToAnalyze = async (prompt, mode = "SINGLE") => {
 
     const failure = new Error(
       apiMessage || error.message || "AI analysis request failed",
+    );
+    failure.statusCode = error.response?.status || 502;
+    failure.cause = error;
+
+    throw failure;
+  }
+};
+
+const formatConfidenceRateForExtractor = (riskPercentage) => {
+  if (riskPercentage == null || Number.isNaN(Number(riskPercentage))) {
+    return "";
+  }
+
+  return String(riskPercentage);
+};
+
+const buildFinalOutputExtractorPayload = ({
+  analysisMethodName,
+  finalAnalysis,
+  summaryAnalysis,
+  riskPercentage,
+}) => ({
+  "Analysis Method Name": analysisMethodName,
+  "Final Output": {
+    "Final Analysis": finalAnalysis,
+    Insight: summaryAnalysis,
+    "Confidence Rate": formatConfidenceRateForExtractor(riskPercentage),
+  },
+});
+
+const sendPromptToExtractor = async (payload, aiHttpContext = null) => {
+  if (isAnalysisAiMockEnabled()) {
+    const { mockExtractorResponse } = require("../mocks/analysisAiMock");
+    const mockData = mockExtractorResponse();
+    logAnalysisAiInbound(mockData, {
+      endpoint: "extractor",
+      mock: true,
+      projectId: aiHttpContext?.projectId ?? null,
+      jobId: aiHttpContext?.jobId ?? null,
+      attemptsMade: aiHttpContext?.attemptsMade ?? null,
+      analysisPhase: aiHttpContext?.analysisPhase ?? null,
+      ...(aiHttpContext?.outboundLog ?? {}),
+    });
+    return mockData;
+  }
+
+  const url = `${getAnalysisAiBaseUrl()}/extractor`;
+  const requestId = aiHttpContext?.projectId
+    ? buildAnalysisRequestId({ ...aiHttpContext, endpoint: "extractor" })
+    : null;
+  const startedAt = Date.now();
+
+  logAnalysisAiOutbound({
+    url,
+    endpoint: "extractor",
+    projectId: aiHttpContext?.projectId ?? null,
+    jobId: aiHttpContext?.jobId ?? null,
+    attemptsMade: aiHttpContext?.attemptsMade ?? null,
+    analysisPhase: aiHttpContext?.analysisPhase ?? null,
+    ...(aiHttpContext?.outboundLog ?? {}),
+  });
+
+  try {
+    const response = await axios.post(url, payload, {
+      headers: buildAnalysisHttpHeaders(
+        aiHttpContext ? { ...aiHttpContext, endpoint: "extractor" } : null,
+      ),
+      timeout: ANALYSIS_AXIOS_TIMEOUT_MS,
+    });
+
+    logAnalysisAiInbound(response.data, {
+      endpoint: "extractor",
+      mock: false,
+      durationMs: Date.now() - startedAt,
+      analysisRequestId: requestId,
+      projectId: aiHttpContext?.projectId ?? null,
+      jobId: aiHttpContext?.jobId ?? null,
+      attemptsMade: aiHttpContext?.attemptsMade ?? null,
+      analysisPhase: aiHttpContext?.analysisPhase ?? null,
+      ...(aiHttpContext?.outboundLog ?? {}),
+    });
+
+    return response.data;
+  } catch (error) {
+    const { logSafeError } = require("../utils/safeLog");
+    logSafeError("AI extractor request failed", error, {
+      url,
+      endpoint: "extractor",
+      durationMs: Date.now() - startedAt,
+      analysisRequestId: requestId,
+      jobId: aiHttpContext?.jobId ?? null,
+      attemptsMade: aiHttpContext?.attemptsMade ?? null,
+      projectId: aiHttpContext?.projectId ?? null,
+    });
+
+    const apiMessage =
+      error.response?.data?.message ||
+      error.response?.data?.error ||
+      (typeof error.response?.data === "string" ? error.response.data : null);
+
+    const failure = new Error(
+      apiMessage || error.message || "AI extractor request failed",
     );
     failure.statusCode = error.response?.status || 502;
     failure.cause = error;
@@ -281,6 +437,8 @@ const extractPersistedAnalysisFields = (
 
   if (parsedOutput?.final_output != null) {
     finalAnalysis = safeStringify(parsedOutput.final_output);
+  } else if (parsedOutput?.final != null) {
+    finalAnalysis = safeStringify(parsedOutput.final);
   } else if (parsedOutput?.sections) {
     finalAnalysis = safeStringify(parsedOutput);
   }
@@ -302,11 +460,28 @@ const handleConversationStepService = async (
   projectId,
   user,
   userInput = "",
+  options = {},
 ) => {
+  const aiHttpContext = options?.aiHttpContext ?? null;
   const {
     PROJECT_WORKFLOW_ACTION,
     assertProjectWorkflowAccess,
   } = require("../utils/projectWorkflowAuthorization");
+
+  const enrichAiHttpContext = (transitionReason, outboundExtra = {}) =>
+    aiHttpContext
+      ? {
+          ...aiHttpContext,
+          outboundLog: {
+            transitionReason,
+            ...outboundExtra,
+          },
+        }
+      : Object.keys(outboundExtra).length || transitionReason
+        ? {
+            outboundLog: { transitionReason, ...outboundExtra },
+          }
+        : null;
 
   await assertProjectWorkflowAccess(
     user,
@@ -376,7 +551,7 @@ const handleConversationStepService = async (
         include: {
           form: true,
           multiAnalysisForm: true,
-          sourceProject: { select: { summaryAnalysis: true } },
+          sourceProject: { select: { extractorAiOutput: true } },
         },
       },
     },
@@ -447,7 +622,7 @@ const handleConversationStepService = async (
   const readableFormResponses = buildFormResponsesForAi(
     project.formResponses || {},
   );
-  let sourceProjectSummaries = null;
+  let sourceProjectExtractorOutputs = null;
 
   if (isSingle) {
     companyProfileData = await getCompanyProfileDataForForm(
@@ -457,7 +632,7 @@ const handleConversationStepService = async (
   }
 
   if (isMulti) {
-    sourceProjectSummaries = buildSelectedSourceProjectSummaries(
+    sourceProjectExtractorOutputs = buildSelectedSourceProjectExtractorOutputs(
       project?.selectedSourceProjects,
     );
 
@@ -471,9 +646,20 @@ const handleConversationStepService = async (
     prompt,
     transitionReason,
     mode,
-    { persistSummaryAnalysis = true } = {},
+    { persistSummaryAnalysis = true, requireInitialAnalysis = true } = {},
+    outboundExtra = {},
   ) => {
-    const aiResponse = await sendPromptToAnalyze(prompt, mode);
+    const aiResponse = await sendPromptToAnalyze(
+      prompt,
+      mode,
+      enrichAiHttpContext(transitionReason, {
+        dbStatus: project.status,
+        activeStatus,
+        projectMode: project.mode,
+        callKind: "analyze_final",
+        ...outboundExtra,
+      }),
+    );
 
     const parsedOutput =
       aiResponse && typeof aiResponse === "object" ? aiResponse : {};
@@ -481,19 +667,61 @@ const handleConversationStepService = async (
     const { finalAnalysis, summaryAnalysis, riskPercentage } =
       extractPersistedAnalysisFields(parsedOutput, { persistSummaryAnalysis });
 
-    const updatedProject = await prisma.project.update({
-      where: { id: projectId },
+    const finalWhere = {
+      id: projectId,
+      status: { in: ["REVIEWING", "AI_PROCESSING", "ANALYSIS_PENDING"] },
+    };
+
+    if (requireInitialAnalysis) {
+      finalWhere.initialAnalysis = { not: null };
+      finalWhere.NOT = [{ initialAnalysis: "" }];
+    }
+
+    const finalWrite = await prisma.project.updateMany({
+      where: finalWhere,
       data: {
         status: "FINAL_ANALYSIS",
-
         finalAnalysis,
         summaryAnalysis,
         riskPercentage,
-
         riskAnalysis: null,
         keyStrategicInsights: null,
-
         chatModeEndedAt: new Date(),
+      },
+    });
+
+    if (finalWrite.count === 0) {
+      const existing = await prisma.project.findUnique({
+        where: { id: projectId },
+        select: {
+          status: true,
+          finalAnalysis: true,
+          summaryAnalysis: true,
+          riskPercentage: true,
+          isShowText: true,
+        },
+      });
+
+      return {
+        success: true,
+        aiResponse,
+        transitionReason: "FINAL_ANALYSIS_ALREADY_PRESENT",
+        isShowText: project.isShowText,
+        analysis: {
+          finalAnalysis: existing?.finalAnalysis ?? null,
+          summaryAnalysis: existing?.summaryAnalysis ?? null,
+          riskPercentage: existing?.riskPercentage ?? null,
+        },
+      };
+    }
+
+    const updatedProject = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: {
+        finalAnalysis: true,
+        summaryAnalysis: true,
+        riskPercentage: true,
+        isShowText: true,
       },
     });
 
@@ -544,14 +772,15 @@ const handleConversationStepService = async (
           selectedGoals,
           domain: project.domain,
           readableFormResponses,
-          sourceProjectSummaries,
+          sourceProjectExtractorOutputs,
         });
 
         const result = await generateAndPersistFinalAnalysis(
           prompt,
           "DIRECT_FINAL_ANALYSIS",
           project.mode,
-          { persistSummaryAnalysis: false },
+          { persistSummaryAnalysis: false, requireInitialAnalysis: false },
+          { recipeStartStep: 3, includesInitialAnalysis: false },
         );
 
         return {
@@ -577,24 +806,49 @@ const handleConversationStepService = async (
             companyProfileData,
             readableFormResponses,
             selectedGoals,
-            sourceProjectSummaries,
+            sourceProjectExtractorOutputs,
             domain: project.domain,
             temperature,
           });
 
-      const aiResponse = await sendPromptToAnalyze(prompt, project.mode);
+      const aiResponse = await sendPromptToAnalyze(
+        prompt,
+        project.mode,
+        enrichAiHttpContext("INITIAL_ANALYSIS_GENERATED", {
+          dbStatus: project.status,
+          activeStatus,
+          projectMode: project.mode,
+          callKind: "analyze_initial",
+          recipeStartStep: 1,
+          includesInitialAnalysis: false,
+        }),
+      );
 
       const initialAnalysis = safeStringify(
         aiResponse?.final_output ?? aiResponse,
       );
 
-      await prisma.project.update({
-        where: { id: projectId },
+      const initialWrite = await prisma.project.updateMany({
+        where: {
+          id: projectId,
+          status: { in: ["ANALYSIS_PENDING", "AI_PROCESSING"] },
+          OR: [{ initialAnalysis: null }, { initialAnalysis: "" }],
+        },
         data: {
           status: "REVIEWING",
           initialAnalysis,
         },
       });
+
+      if (initialWrite.count === 0) {
+        return {
+          success: true,
+          aiResponse: project.initialAnalysis,
+          newStatus: project.status === "AI_PROCESSING" ? "REVIEWING" : project.status,
+          transitionReason: "INITIAL_ANALYSIS_ALREADY_PRESENT",
+          isShowText: project.isShowText,
+        };
+      }
 
       return {
         success: true,
@@ -638,13 +892,19 @@ const handleConversationStepService = async (
           selectedGoals,
           domain: project.domain,
           readableFormResponses,
-          sourceProjectSummaries,
+          sourceProjectExtractorOutputs,
         });
 
         const result = await generateAndPersistFinalAnalysis(
           prompt,
           "FINAL_ANALYSIS_AFTER_USER_CORRECTION",
           project.mode,
+          { persistSummaryAnalysis: true, requireInitialAnalysis: true },
+          {
+            recipeStartStep: 1,
+            includesInitialAnalysis: true,
+            userCorrectionChars: trimmedInput.length,
+          },
         );
 
         return {
@@ -674,13 +934,19 @@ const handleConversationStepService = async (
         companyProfileData,
         readableFormResponses,
         mode: project.mode,
-        sourceProjectSummaries,
+        sourceProjectExtractorOutputs,
       });
 
       const result = await generateAndPersistFinalAnalysis(
         prompt,
         "FINAL_ANALYSIS_APPROVED",
         project.mode,
+        { persistSummaryAnalysis: true, requireInitialAnalysis: true },
+        {
+          recipeStartStep: 2,
+          includesInitialAnalysis: true,
+          afterInitialReviewApproved: true,
+        },
       );
 
       return {
@@ -713,6 +979,103 @@ const handleConversationStepService = async (
       };
     }
   }
+};
+
+const handleFinalOutputExtractorService = async (
+  projectId,
+  user,
+  options = {},
+) => {
+  const aiHttpContext = options?.aiHttpContext ?? null;
+  const {
+    PROJECT_WORKFLOW_ACTION,
+    assertProjectWorkflowAccess,
+  } = require("../utils/projectWorkflowAuthorization");
+
+  await assertProjectWorkflowAccess(
+    user,
+    projectId,
+    PROJECT_WORKFLOW_ACTION.FINAL_OUTPUT_EXTRACTOR,
+  );
+
+  const project = await prisma.project.findFirst({
+    where: { id: projectId },
+    include: {
+      form: { select: { title: true } },
+      multiAnalysisForm: { select: { title: true } },
+    },
+  });
+
+  if (!project) {
+    createBadRequestError("پروژه یافت نشد", 404);
+  }
+
+  if (project.directFinalAnalysis) {
+    createBadRequestError(
+      "استخراج خروجی نهایی برای این نوع تحلیل فعال نیست",
+      400,
+    );
+  }
+
+  if (!project.finalAnalysis?.trim() || !project.summaryAnalysis?.trim()) {
+    createBadRequestError(
+      "تحلیل نهایی و خلاصه بینش باید قبل از استخراج موجود باشند",
+      400,
+    );
+  }
+
+  await assertFormInEnabledTier(project.companyId, {
+    formId: project.formId,
+    multiAnalysisFormId: project.multiAnalysisFormId,
+  });
+
+  const analysisMethodName =
+    project.mode === "SINGLE"
+      ? project.form?.title
+      : project.multiAnalysisForm?.title;
+
+  if (!analysisMethodName) {
+    createBadRequestError("عنوان روش تحلیل یافت نشد", 400);
+  }
+
+  const payload = buildFinalOutputExtractorPayload({
+    analysisMethodName,
+    finalAnalysis: project.finalAnalysis,
+    summaryAnalysis: project.summaryAnalysis,
+    riskPercentage: project.riskPercentage,
+  });
+
+  const aiResponse = await sendPromptToExtractor(
+    payload,
+    aiHttpContext
+      ? {
+          ...aiHttpContext,
+          outboundLog: {
+            transitionReason: "FINAL_OUTPUT_EXTRACTOR",
+            callKind: "extractor",
+          },
+        }
+      : {
+          outboundLog: {
+            transitionReason: "FINAL_OUTPUT_EXTRACTOR",
+            callKind: "extractor",
+          },
+        },
+  );
+
+  const { data: persistData } = buildExtractorPersistData(aiResponse);
+
+  await prisma.project.update({
+    where: { id: projectId },
+    data: persistData,
+  });
+
+  await clearProjectAnalysisRetryContext(projectId);
+
+  return {
+    success: true,
+    projectId,
+  };
 };
 
 const getAnalysisModesService = async (userId, companyId) => {
@@ -823,5 +1186,10 @@ module.exports = {
   getAnalysisModesService,
   submitFormAnswersService,
   handleConversationStepService,
+  handleFinalOutputExtractorService,
   getCompanyAnalysisStatisticsService,
+  buildFinalOutputExtractorPayload,
+  sendPromptToAnalyze,
+  sendPromptToExtractor,
+  extractPersistedAnalysisFields,
 };

@@ -4,19 +4,20 @@ const prisma = require("../src/prismaClient");
 const { agent, withAuthCookie } = require("./helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
   QA_PREFIX,
 } = require("./helpers/testFixtures");
 
-describe("GET /api/project MEMBER list access + targetUserId", {
-  concurrency: false,
-}, () => {
+describe("GET /api/project MEMBER list access + targetUserId", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let aliceProjectId;
   let bobProjectId;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+    scenario = await createTwoCompanyScenario(qa);
 
     const aliceProject = await prisma.project.create({
       data: {
@@ -44,7 +45,7 @@ describe("GET /api/project MEMBER list access + targetUserId", {
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   const memberA2Get = (path) =>

@@ -5,26 +5,33 @@ const { listSharedWithMeService } = require("../src/services/strategyPlanCollabo
 const {
   createTestCompany,
   createTestUser,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("./helpers/testFixtures");
 
 describe("strategy plan shared-with-me search", { concurrency: false }, () => {
+  let qa;
+
   let company;
   let member;
   let granter;
   let planIds = [];
 
   before(async () => {
-    company = await createTestCompany("shared-search");
+    qa = new QaOwnedResources();
+        company = await createTestCompany("shared-search", qa);
     member = await createTestUser({
       role: "MEMBER",
       companyId: company.id,
       usernameLabel: "sharedSearchMember",
+    
+      qa,
     });
     granter = await createTestUser({
       role: "COMPANY",
       companyId: company.id,
       usernameLabel: "sharedSearchCompany",
+    
+      qa,
     });
 
     for (const title of ["__qa_test__ aaaa shared 1", "__qa_test__ aaaa shared 2"]) {
@@ -68,7 +75,7 @@ describe("strategy plan shared-with-me search", { concurrency: false }, () => {
     });
     await prisma.strategyPlan.deleteMany({ where: { id: { in: planIds } } });
     await prisma.project.deleteMany({ where: { companyId: company.id } });
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   const memberUser = () => ({

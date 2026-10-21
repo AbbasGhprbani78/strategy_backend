@@ -8,7 +8,15 @@ const {
 } = require("../services/companyAnalysisTierService");
 const {
   processConversationStepService,
+  processFinalOutputExtractorService,
 } = require("../services/analysisProcessor.service");
+const {
+  getConversationJobStatusService,
+} = require("../services/conversation.queue.service");
+const {
+  isAnalysisDevDiagnosticsAllowed,
+  getAnalysisPipelineDiagnosticsService,
+} = require("../services/analysisPipelineDiagnosticsService");
 const { successResponse } = require("../utils/responses");
 
 exports.submitFormAnswers = async (req, res, next) => {
@@ -16,6 +24,60 @@ exports.submitFormAnswers = async (req, res, next) => {
     const { projectId, answers } = req.body;
     const result = await submitFormAnswersService(projectId, req.user, answers);
     return successResponse(res, 201, result);
+  } catch (err) {
+    console.error(err);
+    next(err);
+  }
+};
+
+exports.getAnalysisPipelineDiagnostics = async (req, res, next) => {
+  try {
+    if (!isAnalysisDevDiagnosticsAllowed()) {
+      return res.status(404).json({ success: false, message: "Not found" });
+    }
+
+    const result = await getAnalysisPipelineDiagnosticsService();
+    return res.status(200).json({ success: true, data: result });
+  } catch (err) {
+    console.error(err);
+    next(err);
+  }
+};
+
+exports.getAnalysisJobStatus = async (req, res, next) => {
+  try {
+    const { id: projectId, jobId } = req.params;
+    const result = await getConversationJobStatusService({
+      jobId,
+      projectId,
+      user: req.user,
+    });
+
+    if (result?.emptyBody) {
+      return res.status(200).json({});
+    }
+
+    return res.status(200).json(result);
+  } catch (err) {
+    console.error(err);
+    next(err);
+  }
+};
+
+exports.handleFinalOutputExtractor = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { jobId, status } = await processFinalOutputExtractorService({
+      projectId: id,
+      user: req.user,
+    });
+
+    return res.status(202).json({
+      success: true,
+      message: "Final output extractor job queued",
+      jobId,
+      status,
+    });
   } catch (err) {
     console.error(err);
     next(err);

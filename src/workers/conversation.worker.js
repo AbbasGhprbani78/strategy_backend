@@ -4,23 +4,32 @@ const { redisConnectionOptions } = require("../configs/redis");
 const prisma = require("../prismaClient");
 const {
   handleConversationStepService,
+  handleFinalOutputExtractorService,
 } = require("../services/analysisFormService");
 const { markProjectAnalysisFailed } = require("../utils/analysisFailure");
+const { withProjectRunLock } = require("../utils/conversationProjectLock");
+const {
+  STALE_SKIP_REASON,
+  projectSelectForConversationGuard,
+  isStaleConversationJob,
+} = require("../utils/conversationJobGuard");
+const {
+  resolveStatusAfterStaleJobSkip,
+} = require("../utils/conversationProjectStatus");
+const buildJobAiHttpContext = (job, endpointHint) => ({
+  projectId: job.data?.projectId,
+  jobId: job.id != null ? String(job.id) : null,
+  attemptsMade: job.attemptsMade ?? 0,
+  endpoint: endpointHint,
+  analysisPhase: job.data?.analysisPhase ?? null,
+});
 
 const worker = new Worker(
   "conversation",
   async (job) => {
     const { projectId, userId, userInput, understood } = job.data;
     const maxAttempts = job.opts?.attempts ?? 1;
-
-    try {
-      await prisma.project.update({
-        where: { id: projectId },
-        data: { status: "AI_PROCESSING" },
-      });
-    } catch {
-      // Status update failure should not crash the worker process.
-    }
+    const isExtractorJob = job.name === "final-output-extractor";
 
     try {
       const user = await prisma.user.findUnique({
@@ -32,12 +41,62 @@ const worker = new Worker(
         throw new Error(`User not found for conversation job: ${userId}`);
       }
 
-      return await handleConversationStepService(
-        projectId,
-        user,
-        userInput,
-        understood,
-      );
+      if (isExtractorJob) {
+        return await withProjectRunLock(projectId, async () =>
+          handleFinalOutputExtractorService(projectId, user, {
+            aiHttpContext: buildJobAiHttpContext(job, "extractor"),
+          }),
+        );
+      }
+
+      const projectForGuard = await prisma.project.findUnique({
+        where: { id: projectId },
+        select: projectSelectForConversationGuard,
+      });
+
+      if (!projectForGuard) {
+        throw new Error(`Project not found for conversation job: ${projectId}`);
+      }
+
+      if (isStaleConversationJob(job, projectForGuard)) {
+        const nextStatus = resolveStatusAfterStaleJobSkip(projectForGuard);
+        if (nextStatus && nextStatus !== projectForGuard.status) {
+          try {
+            await prisma.project.update({
+              where: { id: projectId },
+              data: { status: nextStatus },
+            });
+          } catch {
+            // Non-fatal; stale skip still completes the job.
+          }
+        }
+
+        return {
+          skipped: true,
+          reason: STALE_SKIP_REASON,
+          projectId,
+        };
+      }
+
+      return await withProjectRunLock(projectId, async () => {
+        try {
+          await prisma.project.update({
+            where: { id: projectId },
+            data: { status: "AI_PROCESSING" },
+          });
+        } catch {
+          // Status update failure should not crash the worker process.
+        }
+
+        return await handleConversationStepService(
+          projectId,
+          user,
+          userInput,
+          {
+            aiHttpContext: buildJobAiHttpContext(job, "analyze"),
+          },
+        );
+      });
     } catch (error) {
       const isFinalAttempt = job.attemptsMade + 1 >= maxAttempts;
 
@@ -49,7 +108,6 @@ const worker = new Worker(
         }
       }
 
-      // Re-throw so BullMQ records failedReason and applies retry/backoff.
       throw error;
     }
   },
@@ -61,6 +119,14 @@ const worker = new Worker(
 );
 
 worker.on("failed", async (job, error) => {
+  console.warn("[conversation job] failed", {
+    jobId: job?.id,
+    projectId: job?.data?.projectId,
+    attemptsMade: job?.attemptsMade,
+    analysisPhase: job?.data?.analysisPhase ?? null,
+    message: error?.message,
+    httpStatus: error?.statusCode ?? null,
+  });
   const maxAttempts = job?.opts?.attempts ?? 1;
   const isFinalAttempt = (job?.attemptsMade ?? 0) >= maxAttempts;
 
@@ -71,11 +137,10 @@ worker.on("failed", async (job, error) => {
   try {
     await markProjectAnalysisFailed(job.data.projectId);
   } catch (updateError) {
-    console.error(
-      "Failed to set project status to FAILED:",
-      job.data?.projectId,
-      updateError,
-    );
+    console.error("Failed to set project status to FAILED:", {
+      projectId: job.data?.projectId,
+      message: updateError?.message,
+    });
   }
 });
 

@@ -47,11 +47,7 @@ function installMocks(responseStore) {
     "../src/services/formCollaborationService",
   );
 
-  require.cache[prismaClientPath] = {
-    id: prismaClientPath,
-    filename: prismaClientPath,
-    loaded: true,
-    exports: {
+  const mockPrisma = {
       project: {
         findUnique: async () => baseProject,
       },
@@ -86,7 +82,15 @@ function installMocks(responseStore) {
       notification: {
         create: async () => ({}),
       },
-    },
+    };
+
+  mockPrisma.$transaction = async (callback) => callback(mockPrisma);
+
+  require.cache[prismaClientPath] = {
+    id: prismaClientPath,
+    filename: prismaClientPath,
+    loaded: true,
+    exports: mockPrisma,
   };
 
   require.cache[tierServicePath] = {

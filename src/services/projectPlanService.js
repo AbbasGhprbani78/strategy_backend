@@ -32,9 +32,12 @@ const {
   PROJECT_PLAN_COLLABORATOR_ACTION,
 } = require("./planCollaboratorNotificationService");
 
-const PROJECT_PLAN_AI_URL =
-  process.env.PROJECT_PLAN_AI_URL ||
-  "https://strategy.ratorai.com/ai/actions";
+const { buildRatorAiUrl } = require("../config/ratorAiUrl");
+const { getCompanyBrandTitleForAi } = require("../utils/companyAiPayload");
+
+const getProjectPlanAiUrl = () =>
+  String(process.env.PROJECT_PLAN_AI_URL || "").trim() ||
+  buildRatorAiUrl("actions");
 
 const PROJECT_FOR_AI_INCLUDE = {
   id: true,
@@ -47,10 +50,9 @@ const PROJECT_FOR_AI_INCLUDE = {
   },
   company: {
     select: {
-      name: true,
       industry: true,
       basicInfo: {
-        select: { region: true },
+        select: { brandTitle: true, region: true },
       },
       revenueCenters: {
         select: {
@@ -174,7 +176,7 @@ const buildProjectPlanActionsPayload = (project) => {
     final_output: project.finalAnalysis.trim(),
     company_profile: {
       basicInfo: {
-        companyName: company?.name || "",
+        companyName: getCompanyBrandTitleForAi(company),
         industry,
         region,
       },
@@ -233,32 +235,13 @@ const fetchAiSuggestedPlanActions = async (project) => {
 
   const payload = buildProjectPlanActionsPayload(project);
 
-  console.log("[ProjectPlan] Preparing actions AI request");
-  console.log("[ProjectPlan] URL:", PROJECT_PLAN_AI_URL);
-  console.log(
-    "[ProjectPlan] Outgoing payload:",
-    JSON.stringify(payload, null, 2),
-  );
-
-  const startTime = Date.now();
-
   try {
-    const response = await axios.post(PROJECT_PLAN_AI_URL, payload, {
-      timeout: 120000,
+    const response = await axios.post(getProjectPlanAiUrl(), payload, {
+      timeout: 300000,
       headers: {
         "Content-Type": "application/json",
       },
     });
-
-    console.log(
-      "[ProjectPlan] Actions AI request completed",
-      `${Date.now() - startTime}ms`,
-    );
-    console.log("[ProjectPlan] Status:", response.status);
-    console.log(
-      "[ProjectPlan] Response:",
-      JSON.stringify(response.data, null, 2),
-    );
 
     const actions = normalizeAiSuggestedActions(response.data);
 
@@ -271,13 +254,10 @@ const fetchAiSuggestedPlanActions = async (project) => {
 
     return actions;
   } catch (error) {
-    console.error("[ProjectPlan] Actions AI request failed");
-    console.error("[ProjectPlan] message:", error.message);
-    console.error("[ProjectPlan] status:", error.response?.status);
-    console.error(
-      "[ProjectPlan] response data:",
-      error.response?.data,
-    );
+    const { logSafeError } = require("../utils/safeLog");
+    logSafeError("[ProjectPlan] actions AI request failed", error, {
+      projectId: project.id,
+    });
 
     if (error.statusCode) {
       throw error;

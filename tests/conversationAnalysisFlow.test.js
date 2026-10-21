@@ -86,7 +86,7 @@ describe("conversation analysis production flow", () => {
     await prisma.$disconnect().catch(() => {});
   });
 
-  it("Case 1: successful analysis status payload includes analysis (FINAL_ANALYSIS)", () => {
+  it("Case 1: successful analysis status payload is flat (FINAL_ANALYSIS)", () => {
     const payload = buildAnalysisStatusPayload({
       status: "FINAL_ANALYSIS",
       initialAnalysis: "init",
@@ -96,10 +96,10 @@ describe("conversation analysis production flow", () => {
     });
 
     assert.equal(payload.status, "FINAL_ANALYSIS");
-    assert.ok(payload.analysis);
-    assert.equal(payload.analysis.finalAnalysis, "final text");
-    assert.equal(payload.analysis.summaryAnalysis, "summary");
-    assert.equal(payload.analysis.riskPercentage, 0.8);
+    assert.equal(payload.analysis, undefined);
+    assert.equal(payload.finalAnalysis, "final text");
+    assert.equal(payload.summaryAnalysis, "summary");
+    assert.equal(payload.riskPercentage, 0.8);
   });
 
   it("Case 2: failed analysis marks project FAILED and status payload exposes error", async () => {

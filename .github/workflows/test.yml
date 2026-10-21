@@ -1,0 +1,70 @@
+name: Backend tests
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: strategy_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: mysql://root:ci_root_password@127.0.0.1:3306/strategy_ci
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: "6379"
+      ACCESS_TOKEN_SECRET_KEY: ci-access-secret-min-32-chars-long!!
+      REFRESH_TOKEN_SECRET_KEY: ci-refresh-secret-min-32-chars-long!
+      ADMIN_COOKIE_SECRET: ci-admin-cookie-secret-not-for-production
+      RECAPTCHA_SKIP: "true"
+      STRATEGY_AI_MOCK: "true"
+      LOGIN_RATE_LIMIT_MAX: "100"
+      LOGIN_RATE_LIMIT_WINDOW_MS: "60000"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prisma generate
+        run: npx prisma generate
+
+      - name: Prisma migrate deploy (CI database)
+        run: npx prisma migrate deploy
+
+      - name: Run full test suite
+        run: npm run test:all

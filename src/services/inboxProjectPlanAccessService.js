@@ -8,6 +8,7 @@ const {
 const {
   mapProjectPlanAccessRowToInboxItem,
   parseInboxDirection,
+  PROJECT_ANALYSIS_INCLUDE_SELECT,
 } = require("../utils/inboxItemMappers");
 const {
   fetchReceivedProjectPlanAccessPage,
@@ -69,7 +70,9 @@ const listProjectPlanAccessInboxService = async (user, query = {}) => {
         grantedBy: { select: { id: true, username: true } },
         plan: {
           include: {
-            project: { select: { id: true, title: true } },
+            project: {
+              select: { id: true, title: true, ...PROJECT_ANALYSIS_INCLUDE_SELECT },
+            },
           },
         },
       },

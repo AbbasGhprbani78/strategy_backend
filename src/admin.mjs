@@ -1,5 +1,6 @@
 import "dotenv/config";
 import "./admin-env.mjs";
+import { resolveAdminCookieSecret } from "./admin-env.mjs";
 import express from "express";
 import bcrypt from "bcrypt";
 import { actions, ValidationError, flat, ListAction, Filter } from "adminjs";
@@ -874,8 +875,7 @@ const buildAdminResourceListUrl = (resourceId, filters = {}) => {
     : `${ADMIN_ROOT_PATH}/resources/${resourceId}`;
 };
 
-const ADMIN_COOKIE_SECRET =
-  process.env.ADMIN_COOKIE_SECRET || "unsafe-admin-cookie-secret";
+const ADMIN_COOKIE_SECRET = resolveAdminCookieSecret();
 
 
 const companyProfileNavigation = {

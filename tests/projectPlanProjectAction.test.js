@@ -4,7 +4,7 @@ const prisma = require("../src/prismaClient");
 const { agent, withAuthCookie } = require("./helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("./helpers/testFixtures");
 const {
   resolveProjectPlanAccess,
@@ -12,12 +12,15 @@ const {
 } = require("../src/services/projectPlanAccessService");
 
 describe("project plan via project canAction", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let projectId;
   let planId;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+    scenario = await createTwoCompanyScenario(qa);
     const project = await prisma.project.create({
       data: {
         title: "__qa_test__ plan canAction project",
@@ -47,7 +50,7 @@ describe("project plan via project canAction", { concurrency: false }, () => {
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("resolveProjectPlanAccess grants EDIT via project canAction without plan grant", async () => {

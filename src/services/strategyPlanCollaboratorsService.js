@@ -230,11 +230,17 @@ const revokeCollaboratorService = async (user, planId, granteeId) => {
   });
 };
 
+const {
+  PROJECT_ANALYSIS_INCLUDE_SELECT,
+} = require("../utils/inboxItemMappers");
+
 const STRATEGY_PLAN_RECEIVED_ACCESS_INCLUDE = {
   grantedBy: { select: { id: true, username: true } },
   plan: {
     include: {
-      project: { select: { id: true, title: true } },
+      project: {
+        select: { id: true, title: true, ...PROJECT_ANALYSIS_INCLUDE_SELECT },
+      },
       approvals: { select: { type: true } },
     },
   },

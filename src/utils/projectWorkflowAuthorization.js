@@ -5,6 +5,7 @@ const { resolveProjectAccess } = require("../services/projectAccessService");
 const PROJECT_WORKFLOW_ACTION = {
   SUBMIT_FORM: "SUBMIT_FORM",
   CONVERSATION_STEP: "CONVERSATION_STEP",
+  FINAL_OUTPUT_EXTRACTOR: "FINAL_OUTPUT_EXTRACTOR",
   READ_ANALYSIS_STATUS: "READ_ANALYSIS_STATUS",
 };
 
@@ -36,6 +37,10 @@ const workflowRequiresEditPermission = (action, projectStatus) => {
       return false;
     }
     return STATUS_ALLOWS_CONVERSATION_MUTATION.has(projectStatus);
+  }
+
+  if (action === PROJECT_WORKFLOW_ACTION.FINAL_OUTPUT_EXTRACTOR) {
+    return true;
   }
 
   return true;
@@ -80,6 +85,10 @@ const isStatusAllowedForAction = (action, projectStatus) => {
       return true;
     }
     return false;
+  }
+
+  if (action === PROJECT_WORKFLOW_ACTION.FINAL_OUTPUT_EXTRACTOR) {
+    return projectStatus === "FINAL_ANALYSIS";
   }
 
   return false;

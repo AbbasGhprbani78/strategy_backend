@@ -18,6 +18,8 @@ const {
   parseInboxDirection,
   toCounterparty,
   mapProjectRef,
+  formatProjectAnalysisMeta,
+  PROJECT_ANALYSIS_INCLUDE_SELECT,
 } = require("../utils/inboxItemMappers");
 const {
   buildFormCollaborationInvitePayload,
@@ -28,6 +30,164 @@ const {
 const {
   shouldSkipCollaboratorActivityDedupe,
 } = require("../utils/collaboratorActivityDedupe");
+const { logSafeError } = require("../utils/safeLog");
+
+const FORM_COLLAB_TEST_FAIL_DELEGATION_UPDATE =
+  "FORM_COLLAB_TEST_FAIL:delegation_update";
+
+const isPrismaUniqueViolation = (err) => err?.code === "P2002";
+
+function isFormCollabDelegationTestFailureInjectionEnabled() {
+  return (
+    process.env.NODE_ENV === "test" &&
+    process.env.ALLOW_FORM_COLLAB_TEST_INJECTION === "1" &&
+    process.env.FORM_COLLAB_TEST_FAIL === "delegation_update"
+  );
+}
+
+function maybeInjectTestDelegationUpdateFailure() {
+  if (!isFormCollabDelegationTestFailureInjectionEnabled()) {
+    return;
+  }
+  throw new Error(FORM_COLLAB_TEST_FAIL_DELEGATION_UPDATE);
+}
+
+async function persistCollaborationResponseInTransaction(
+  tx,
+  {
+    collaborationId,
+    userId,
+    answers,
+    formattedResponses,
+    status,
+    submittedAt,
+    delegation,
+    submit,
+  },
+) {
+  const response = await tx.formCollaborationResponse.upsert({
+    where: {
+      collaborationId_respondentId: {
+        collaborationId,
+        respondentId: userId,
+      },
+    },
+    create: {
+      collaborationId,
+      respondentId: userId,
+      rawAnswers: answers,
+      formattedResponses,
+      status,
+      submittedAt,
+    },
+    update: {
+      rawAnswers: answers,
+      formattedResponses,
+      status,
+      submittedAt,
+    },
+  });
+
+  if (submit && delegation?.mode === "FILL") {
+    maybeInjectTestDelegationUpdateFailure();
+    await tx.formCollaborationDelegation.update({
+      where: { id: delegation.id },
+      data: {
+        linkedResponseId: response.id,
+        status: "SUBMITTED",
+      },
+    });
+  }
+
+  return response;
+}
+
+async function recoverCollaborationResponseAfterUniqueViolation({
+  collaborationId,
+  userId,
+  answers,
+  formattedResponses,
+  status,
+  submittedAt,
+  delegation,
+  submit,
+}) {
+  const existing = await prisma.formCollaborationResponse.findUnique({
+    where: {
+      collaborationId_respondentId: {
+        collaborationId,
+        respondentId: userId,
+      },
+    },
+  });
+
+  if (!existing) {
+    const err = new Error("Unique constraint violation without existing row");
+    err.code = "P2002";
+    throw err;
+  }
+
+  if (existing.status === "SUBMITTED") {
+    return existing;
+  }
+
+  return prisma.$transaction(async (tx) =>
+    persistCollaborationResponseInTransaction(tx, {
+      collaborationId,
+      userId,
+      answers,
+      formattedResponses,
+      status,
+      submittedAt,
+      delegation,
+      submit,
+    }),
+  );
+}
+
+async function sendCollaborationSubmitNotification({
+  project,
+  collaboration,
+  delegation,
+  userId,
+}) {
+  const granterId = delegation?.senderId;
+  if (!granterId || granterId === userId) {
+    return;
+  }
+
+  const respondent = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { username: true },
+  });
+
+  const respondentUsername = respondent?.username || "همکار";
+  const type = "FORM_COLLABORATION_RESPONSE_SUBMITTED";
+
+  const skip = await shouldSkipCollaboratorActivityDedupe({
+    recipientId: granterId,
+    type,
+    referenceId: project.id,
+    actorUserId: userId,
+    action: FORM_COLLABORATION_ACTIVITY_ACTION,
+  });
+
+  if (skip) {
+    return;
+  }
+
+  await createNotification(
+    buildFormCollaborationResponseSubmittedPayload({
+      userId: granterId,
+      projectId: project.id,
+      projectTitle: project.title,
+      assigneeUserId: userId,
+      assigneeUsername: respondentUsername,
+      collaborationId: collaboration.id,
+      delegationId: delegation?.id,
+    }),
+  );
+}
 
 async function assertProjectForCollaboration(projectId, userId) {
   const project = await prisma.project.findUnique({
@@ -389,75 +549,49 @@ const submitMyCollaborationResponseService = async (
   const status = submit ? "SUBMITTED" : "DRAFT";
   const submittedAt = submit ? new Date() : null;
 
-  const response = await prisma.formCollaborationResponse.upsert({
-    where: {
-      collaborationId_respondentId: {
-        collaborationId: collaboration.id,
-        respondentId: userId,
-      },
-    },
-    create: {
-      collaborationId: collaboration.id,
-      respondentId: userId,
-      rawAnswers: answers,
-      formattedResponses,
-      status,
-      submittedAt,
-    },
-    update: {
-      rawAnswers: answers,
-      formattedResponses,
-      status,
-      submittedAt,
-    },
-  });
-
-  if (submit) {
-    const delegation = collaboration.delegations.find(
+  const delegation =
+    submit &&
+    collaboration.delegations.find(
       (item) => item.assigneeId === userId && item.mode === "FILL",
     );
 
-    if (delegation) {
-      await prisma.formCollaborationDelegation.update({
-        where: { id: delegation.id },
-        data: {
-          linkedResponseId: response.id,
-          status: "SUBMITTED",
-        },
-      });
+  const txPayload = {
+    collaborationId: collaboration.id,
+    userId,
+    answers,
+    formattedResponses,
+    status,
+    submittedAt,
+    delegation,
+    submit,
+  };
+
+  let response;
+  try {
+    response = await prisma.$transaction(async (tx) =>
+      persistCollaborationResponseInTransaction(tx, txPayload),
+    );
+  } catch (err) {
+    if (!isPrismaUniqueViolation(err)) {
+      throw err;
     }
+    response = await recoverCollaborationResponseAfterUniqueViolation(txPayload);
+  }
 
-    const granterId = delegation?.senderId;
-    if (granterId && granterId !== userId) {
-      const respondent = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { username: true },
+  if (submit && delegation) {
+    try {
+      await sendCollaborationSubmitNotification({
+        project,
+        collaboration,
+        delegation,
+        userId,
       });
-
-      const respondentUsername = respondent?.username || "همکار";
-      const type = "FORM_COLLABORATION_RESPONSE_SUBMITTED";
-
-      const skip = await shouldSkipCollaboratorActivityDedupe({
-        recipientId: granterId,
-        type,
-        referenceId: project.id,
-        actorUserId: userId,
-        action: FORM_COLLABORATION_ACTIVITY_ACTION,
+    } catch (notifyErr) {
+      logSafeError("formCollaboration submit notification failed", notifyErr, {
+        projectId: project.id,
+        collaborationId: collaboration.id,
+        userId,
       });
-
-      if (!skip) {
-        await createNotification(
-          buildFormCollaborationResponseSubmittedPayload({
-            userId: granterId,
-            projectId: project.id,
-            projectTitle: project.title,
-            assigneeUserId: userId,
-            assigneeUsername: respondentUsername,
-            collaborationId: collaboration.id,
-            delegationId: delegation?.id,
-          }),
-        );
-      }
     }
   }
 
@@ -609,6 +743,7 @@ const listFormDelegationInboxService = async (userId, query = {}) => {
         status: true,
         formId: true,
         mode: true,
+        ...PROJECT_ANALYSIS_INCLUDE_SELECT,
       },
     },
     ...(direction === "received"
@@ -675,6 +810,7 @@ const listFormDelegationInboxService = async (userId, query = {}) => {
       message: item.message,
       dueAt: item.dueAt,
       linkedResponseId: item.linkedResponseId,
+      grantedAt: item.createdAt,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
       sender: item.sender,
@@ -686,6 +822,7 @@ const listFormDelegationInboxService = async (userId, query = {}) => {
       responseStatus: myResponse?.status ?? null,
       submittedAt: myResponse?.submittedAt ?? null,
       displayStatus,
+      ...formatProjectAnalysisMeta(item.collaboration.project),
     };
   });
 
@@ -1265,4 +1402,5 @@ module.exports = {
   buildSubmissionPool,
   resolveInboxViewMode,
   resolveProjectAnalysisFormId,
+  isFormCollabDelegationTestFailureInjectionEnabled,
 };

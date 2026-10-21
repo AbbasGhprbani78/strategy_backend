@@ -7,7 +7,9 @@ const {
 const {
   toCounterparty,
   mapProjectRef,
+  formatProjectAnalysisMeta,
   parseInboxDirection,
+  PROJECT_ANALYSIS_INCLUDE_SELECT,
 } = require("../utils/inboxItemMappers");
 
 const mapProjectAccessInboxItem = (row, direction) => {
@@ -29,8 +31,10 @@ const mapProjectAccessInboxItem = (row, direction) => {
     canAction: row.canAction,
     canVisualize: row.canVisualize,
     message: null,
+    grantedAt: row.createdAt,
     createdAt: row.createdAt,
     updatedAt: null,
+    ...formatProjectAnalysisMeta(project),
   };
 };
 
@@ -96,6 +100,7 @@ const listProjectAccessInboxService = async (user, query = {}) => {
             id: true,
             title: true,
             creator: { select: { id: true, username: true } },
+            ...PROJECT_ANALYSIS_INCLUDE_SELECT,
           },
         },
       },

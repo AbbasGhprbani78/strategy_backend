@@ -24,10 +24,40 @@ const markNotificationAsReadService = async (notificationId, currentUserId) => {
   });
 };
 
-const getUserNotificationsService = async (currentUserId) => {
+const NOTIFICATION_LIST_DEFAULT_LIMIT = 20;
+const NOTIFICATION_LIST_MAX_LIMIT = 50;
+
+const resolveNotificationListParams = (query = {}) => {
+  const limitRaw = query.limit;
+  const offsetRaw = query.offset;
+
+  const limit =
+    limitRaw === undefined || limitRaw === null || limitRaw === ""
+      ? NOTIFICATION_LIST_DEFAULT_LIMIT
+      : Number(limitRaw);
+
+  const offset =
+    offsetRaw === undefined || offsetRaw === null || offsetRaw === ""
+      ? 0
+      : Number(offsetRaw);
+
+  return {
+    limit: Math.min(Math.max(limit, 1), NOTIFICATION_LIST_MAX_LIMIT),
+    offset: Math.max(offset, 0),
+  };
+};
+
+const getUserNotificationsService = async (
+  currentUserId,
+  { limit, offset } = {},
+) => {
+  const resolved = resolveNotificationListParams({ limit, offset });
+
   return prisma.notification.findMany({
     where: { userId: currentUserId },
     orderBy: [{ isRead: "asc" }, { createdAt: "desc" }],
+    take: resolved.limit,
+    skip: resolved.offset,
   });
 };
 
@@ -60,6 +90,9 @@ const deleteNotificationService = async (notificationId, currentUserId) => {
 };
 
 module.exports = {
+  NOTIFICATION_LIST_DEFAULT_LIMIT,
+  NOTIFICATION_LIST_MAX_LIMIT,
+  resolveNotificationListParams,
   markNotificationAsReadService,
   getUserNotificationsService,
   deleteNotificationService,

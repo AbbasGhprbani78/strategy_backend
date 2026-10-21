@@ -4,18 +4,21 @@ const prisma = require("../../src/prismaClient");
 const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("RBAC and IDOR", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+        scenario = await createTwoCompanyScenario(qa);
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("MEMBER cannot access GET /api/companyuser/members (COMPANY/SUPER_ADMIN only)", async () => {

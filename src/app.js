@@ -45,6 +45,7 @@ const allowedOrigins = [
   "https://185.237.85.53",
   "http://strategy.ratorai.com",
   "https://strategy.ratorai.com",
+  "https://strategy.ratorai.com"
 ];
 
 app.use(

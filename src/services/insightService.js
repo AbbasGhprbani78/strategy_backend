@@ -8,8 +8,8 @@ const {
   getEnabledTierFormKeys,
 } = require("./companyAnalysisTierService");
 const axios = require("axios");
-
-const AI_INSIGHT_API_URL = "https://strategy.ratorai.com/ai/insights";
+const { buildRatorAiUrl } = require("../config/ratorAiUrl");
+const { omitCompanyNameForAi } = require("../utils/companyAiPayload");
 
 const enrichSuggestedAnalysesWithTitleFa = async (
   suggestedAnalyses,
@@ -51,7 +51,7 @@ const enrichSuggestedAnalysesWithTitleFa = async (
 
 const callAIInsightAPI = async (payload) => {
   try {
-    const response = await axios.post(AI_INSIGHT_API_URL, payload, {
+    const response = await axios.post(buildRatorAiUrl("insights"), payload, {
       headers: {
         "Content-Type": "application/json",
       },
@@ -173,7 +173,7 @@ const syncCompanyInsightService = async (companyId, userId = null) => {
   const { companyAdminData, ...companyData } = company;
 
   const aiPayload = {
-    company: companyData,
+    company: omitCompanyNameForAi(companyData),
     ...buildCompanyAdminDataForPrompt(companyAdminData?.data),
   };
 

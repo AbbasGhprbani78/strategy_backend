@@ -5,7 +5,7 @@ const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTwoCompanyScenario,
   createTestUser,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 const createBareProject = async ({ creatorId, companyId, titleSuffix }) =>
@@ -20,20 +20,25 @@ const createBareProject = async ({ creatorId, companyId, titleSuffix }) =>
   });
 
 describe("Project deletion policy", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let superAdmin;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+        scenario = await createTwoCompanyScenario(qa);
     superAdmin = await createTestUser({
       role: "SUPER_ADMIN",
       companyId: null,
       usernameLabel: "superadmin",
+    
+      qa,
     });
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
     if (superAdmin?.user?.id) {
       await prisma.user.delete({ where: { id: superAdmin.user.id } }).catch(() => {});
     }
@@ -187,6 +192,8 @@ describe("Project deletion policy", { concurrency: false }, () => {
       role: "COMPANY",
       companyId: scenario.companyB.id,
       usernameLabel: "companyB",
+    
+      qa,
     });
 
     const res = await withAuthCookie(

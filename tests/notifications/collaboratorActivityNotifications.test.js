@@ -4,7 +4,7 @@ const prisma = require("../../src/prismaClient");
 const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 const {
   notifyProjectPlanCollaboratorActivity,
@@ -26,21 +26,25 @@ const memberUser = (scenario, which = "memberA2") => ({
 });
 
 describe("collaborator activity notifications", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+        scenario = await createTwoCompanyScenario(qa);
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   describe("project access", () => {
     let projectId;
 
     before(async () => {
-      const project = await prisma.project.create({
+    qa = new QaOwnedResources();
+          const project = await prisma.project.create({
         data: {
           title: "__qa_test__ collab notify project",
           creatorId: scenario.memberA.user.id,
@@ -560,38 +564,41 @@ describe("form collaboration activity notifications (mocked)", () => {
       },
     };
 
+    const mockPrisma = {
+      project: { findUnique: async () => baseProject },
+      formCollaboration: {
+        findFirst: async () => openCollaboration,
+        findUnique: async () => null,
+      },
+      formCollaborationResponse: {
+        findUnique: async () => null,
+        upsert: async ({ create, update }) => ({
+          id: "response-id",
+          ...(create || update),
+        }),
+      },
+      formCollaborationDelegation: {
+        update: async () => ({}),
+      },
+      user: {
+        findUnique: async ({ where }) => ({
+          username: where.id === ASSIGNEE_ID ? "assignee" : "granter",
+        }),
+      },
+      notification: {
+        create: async (args) => {
+          notificationSink.push(args.data);
+          return args.data;
+        },
+      },
+    };
+    mockPrisma.$transaction = async (callback) => callback(mockPrisma);
+
     require.cache[prismaClientPath] = {
       id: prismaClientPath,
       filename: prismaClientPath,
       loaded: true,
-      exports: {
-        project: { findUnique: async () => baseProject },
-        formCollaboration: {
-          findFirst: async () => openCollaboration,
-          findUnique: async () => null,
-        },
-        formCollaborationResponse: {
-          findUnique: async () => null,
-          upsert: async ({ create, update }) => ({
-            id: "response-id",
-            ...(create || update),
-          }),
-        },
-        formCollaborationDelegation: {
-          update: async () => ({}),
-        },
-        user: {
-          findUnique: async ({ where }) => ({
-            username: where.id === ASSIGNEE_ID ? "assignee" : "granter",
-          }),
-        },
-        notification: {
-          create: async (args) => {
-            notificationSink.push(args.data);
-            return args.data;
-          },
-        },
-      },
+      exports: mockPrisma,
     };
 
     require.cache[tierServicePath] = {
@@ -670,29 +677,33 @@ describe("form collaboration activity notifications (mocked)", () => {
       exports: { shouldSkipCollaboratorActivityDedupe: async () => false },
     };
 
+    const mockPrismaReadOnly = {
+      project: { findUnique: async () => baseProject },
+      formCollaboration: {
+        findFirst: async () => collab,
+        findUnique: async () => null,
+      },
+      formCollaborationResponse: {
+        findUnique: async () => null,
+        upsert: async () => ({}),
+      },
+      formCollaborationDelegation: { update: async () => ({}) },
+      user: { findUnique: async () => ({ username: "x" }) },
+      notification: {
+        create: async (args) => {
+          sink.push(args.data);
+          return args.data;
+        },
+      },
+    };
+    mockPrismaReadOnly.$transaction = async (callback) =>
+      callback(mockPrismaReadOnly);
+
     require.cache[prismaClientPath] = {
       id: prismaClientPath,
       filename: prismaClientPath,
       loaded: true,
-      exports: {
-        project: { findUnique: async () => baseProject },
-        formCollaboration: {
-          findFirst: async () => collab,
-          findUnique: async () => null,
-        },
-        formCollaborationResponse: {
-          findUnique: async () => null,
-          upsert: async () => ({}),
-        },
-        formCollaborationDelegation: { update: async () => ({}) },
-        user: { findUnique: async () => ({ username: "x" }) },
-        notification: {
-          create: async (args) => {
-            sink.push(args.data);
-            return args.data;
-          },
-        },
-      },
+      exports: mockPrismaReadOnly,
     };
 
     require.cache[tierServicePath] = {

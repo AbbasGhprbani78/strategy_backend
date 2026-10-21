@@ -4,15 +4,18 @@ const prisma = require("../../src/prismaClient");
 const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 
 describe("profile IDOR and mass assignment", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let educationA;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+        scenario = await createTwoCompanyScenario(qa);
 
     educationA = await prisma.userEducation.create({
       data: {
@@ -25,7 +28,7 @@ describe("profile IDOR and mass assignment", { concurrency: false }, () => {
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("MEMBER can update own education record", async () => {

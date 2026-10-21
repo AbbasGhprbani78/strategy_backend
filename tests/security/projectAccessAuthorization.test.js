@@ -4,7 +4,7 @@ const prisma = require("../../src/prismaClient");
 const { agent, withAuthCookie } = require("../helpers/testApp");
 const {
   createTwoCompanyScenario,
-  cleanupQaData,
+  QaOwnedResources,
 } = require("../helpers/testFixtures");
 const {
   assertProjectAccess,
@@ -18,11 +18,14 @@ const {
 } = require("../../src/utils/projectWorkflowAuthorization");
 
 describe("project access authorization", { concurrency: false }, () => {
+  let qa;
+
   let scenario;
   let project;
 
   before(async () => {
-    scenario = await createTwoCompanyScenario();
+    qa = new QaOwnedResources();
+        scenario = await createTwoCompanyScenario(qa);
     project = await prisma.project.create({
       data: {
         title: "__qa_test__ access project",
@@ -46,7 +49,7 @@ describe("project access authorization", { concurrency: false }, () => {
   });
 
   after(async () => {
-    await cleanupQaData();
+    await qa.cleanup();
   });
 
   it("collaborator with canView can assertProjectAccess VIEW", async () => {
@@ -147,6 +150,18 @@ describe("project access authorization", { concurrency: false }, () => {
       scenario.memberA2.accessToken,
     );
     assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.status, "WAITING_FOR_FORM");
+    assert.equal(res.body.mode, "SINGLE");
+    assert.ok(Array.isArray(res.body.goals));
+    assert.equal(res.body.isOwner, false);
+    assert.equal(res.body.permission, "VIEW");
+    assert.ok(res.body.access);
+    assert.equal(res.body.access.canView, true);
+    assert.equal(res.body.access.canAction, false);
+    assert.equal("formId" in res.body, true);
+    assert.equal("form" in res.body, true);
+    assert.equal("directFinalAnalysis" in res.body, true);
   });
 
   it("PUT project access with capability flags", async () => {

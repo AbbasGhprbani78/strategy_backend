@@ -71,8 +71,27 @@ describe("AI failure matrix (mocked)", () => {
     assert.equal(jobs.length, 1);
   });
 
-  it("strategy AI mock path is enabled in test env", () => {
-    const { isStrategyAiMockEnabled } = require("../../src/mocks/strategyAiMock");
-    assert.equal(isStrategyAiMockEnabled(), true);
+  it("strategy AI mock path respects STRATEGY_AI_MOCK env", () => {
+    const mockPath = require.resolve("../../src/mocks/strategyAiMock");
+    const original = process.env.STRATEGY_AI_MOCK;
+
+    try {
+      process.env.STRATEGY_AI_MOCK = "true";
+      delete require.cache[mockPath];
+      const { isStrategyAiMockEnabled } = require("../../src/mocks/strategyAiMock");
+      assert.equal(isStrategyAiMockEnabled(), true);
+
+      process.env.STRATEGY_AI_MOCK = "0";
+      delete require.cache[mockPath];
+      const { isStrategyAiMockEnabled: disabled } = require("../../src/mocks/strategyAiMock");
+      assert.equal(disabled(), false);
+    } finally {
+      if (original === undefined) {
+        delete process.env.STRATEGY_AI_MOCK;
+      } else {
+        process.env.STRATEGY_AI_MOCK = original;
+      }
+      delete require.cache[mockPath];
+    }
   });
 });

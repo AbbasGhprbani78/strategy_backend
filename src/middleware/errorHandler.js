@@ -1,5 +1,7 @@
+const { logAppError } = require("../utils/safeLog");
+
 const errorHandler = (err, req, res, next) => {
-  console.error("🔥 Error:", err);
+  logAppError(err);
 
   if (res.headersSent) {
     return next(err);

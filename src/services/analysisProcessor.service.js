@@ -1,4 +1,7 @@
-const { enqueueConversationStep } = require("./conversation.queue.service");
+const {
+  enqueueConversationStep,
+  enqueueFinalOutputExtractor,
+} = require("./conversation.queue.service");
 
 /**
  * Shared entry point for starting AI analysis processing via the conversation queue.
@@ -44,7 +47,36 @@ const processConversationStepService = async ({
   });
 };
 
+const startFinalOutputExtractorProcessing = async ({
+  projectId,
+  user,
+  source,
+}) => {
+  const result = await enqueueFinalOutputExtractor({
+    projectId,
+    user,
+    source,
+  });
+
+  return {
+    jobId: result.jobId,
+    status: result.status || "FINAL_ANALYSIS",
+    deduplicated: Boolean(result.deduplicated),
+  };
+};
+
+const processFinalOutputExtractorService = async ({ projectId, user }) => {
+  return startFinalOutputExtractorProcessing({
+    projectId,
+    user,
+    source:
+      "analysisProcessor.processFinalOutputExtractorService:POST /analysis/:id/extractor",
+  });
+};
+
 module.exports = {
   startAnalysisProcessing,
   processConversationStepService,
+  startFinalOutputExtractorProcessing,
+  processFinalOutputExtractorService,
 };

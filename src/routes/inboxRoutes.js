@@ -22,6 +22,7 @@ router.get(
   inboxFormQuerySchema,
   listFormDelegationInbox,
 );
+
 router.get(
   "/form-delegations/:delegationId",
   auth,

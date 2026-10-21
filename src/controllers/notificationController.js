@@ -8,7 +8,7 @@ exports.getUserNotificationsController = async (req, res, next) => {
   try {
     const currentUserId = req.user.id;
 
-    const notifications = await getUserNotificationsService(currentUserId);
+    const notifications = await getUserNotificationsService(currentUserId, req.query);
 
     return res.status(200).json({
       success: true,

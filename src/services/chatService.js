@@ -2,6 +2,7 @@ const prisma = require("../prismaClient");
 const { createBadRequestError } = require("../utils");
 const axios = require("axios");
 const { enqueueChatMessage, getChatJobById } = require("./chat.queue.service");
+const { buildRatorAiUrl } = require("../config/ratorAiUrl");
 
 const enrichRecommendedAnalyses = async (responseData) => {
   const [forms, multiForms] = await Promise.all([
@@ -88,7 +89,7 @@ const processChatMessageService = async ({
 
   try {
     response = await axios.post(
-      "https://strategy.ratorai.com/ai/chatbot/chatbot",
+      buildRatorAiUrl("chatbot/chatbot"),
       payload,
       {
         timeout: 300000,
@@ -160,7 +161,7 @@ const getChatJobStatusService = async ({ jobId, conversationId }) => {
 
 const getChatService = async ({ conversationId }) => {
   const response = await axios.get(
-    `https://strategy.ratorai.com/ai/chatbot/history/${conversationId}`,
+    buildRatorAiUrl(`chatbot/history/${conversationId}`),
     {
       params: {
         organization_id: conversationId,
